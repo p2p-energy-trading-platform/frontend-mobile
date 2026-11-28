@@ -79,6 +79,14 @@ export const kycContent = {
   submit: 'Submit for verification',
   submitting: 'Submitting…',
   uploadError: 'We couldn’t upload your document. Please try again.',
+  extract: 'Extract details from NIC',
+  extracting: 'Extracting details…',
+  extractDone: 'Details extracted. Review and correct them before submitting.',
+  extractPartial:
+    'Some details were extracted. Review them and enter any missing details before submitting.',
+  extractEmpty:
+    'Could not read any details from this image. Enter them manually or try a clearer, well-lit image.',
+  extractFailed: 'Could not extract the details. Enter them manually and continue.',
   skip: 'Skip for now, verify later in Settings',
 };
 
