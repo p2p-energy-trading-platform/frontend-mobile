@@ -6,13 +6,15 @@ import { fireEvent, renderWithProviders, screen, waitFor } from '@/test/render';
 
 import KycScreen from './KycScreen';
 import { kycContent } from './constants';
-import { KycUploadError, submitKycWithDocument } from './kyc-api';
+import { extractKycNicOcr, KycUploadError, submitKycWithDocument, uploadKycFile } from './kyc-api';
 import { pickDocument } from './pick-document';
 
 jest.mock('./pick-document', () => ({ pickDocument: jest.fn() }));
 jest.mock('./kyc-api', () => ({
   ...jest.requireActual('./kyc-api'),
   submitKycWithDocument: jest.fn(),
+  uploadKycFile: jest.fn(),
+  extractKycNicOcr: jest.fn(),
 }));
 
 const NIC_DOCUMENT = {
@@ -73,8 +75,100 @@ describe('KycScreen', () => {
     expect(submitKycWithDocument).toHaveBeenCalledWith(
       { fullName: 'Jane Doe', nicNumber: '199012345678', dateOfBirth: '1995-03-15' },
       NIC_DOCUMENT,
+      undefined,
     );
     expect(useAppStore.getState().user?.kycStatus).toBe('PENDING');
+  });
+
+  describe('extract details from NIC', () => {
+    async function pickNic() {
+      jest.mocked(pickDocument).mockResolvedValue({ document: NIC_DOCUMENT });
+      await fireEvent.press(screen.getByRole('button', { name: `${kycContent.browse} NIC ID` }));
+      await screen.findByText('nic.jpg');
+    }
+
+    it('is shown only after a document is picked', async () => {
+      await renderWithProviders(<KycScreen />);
+      expect(screen.queryByRole('button', { name: kycContent.extract })).toBeNull();
+
+      await pickNic();
+      expect(screen.getByRole('button', { name: kycContent.extract })).toBeOnTheScreen();
+    });
+
+    it('fills the form and reuses the uploaded file on submit', async () => {
+      jest.mocked(uploadKycFile).mockResolvedValue('kyc/user-1/nic.jpg');
+      jest.mocked(extractKycNicOcr).mockResolvedValue({
+        fullName: 'Jane Doe',
+        nicNumber: '199012345678',
+        dateOfBirth: '1995-03-15',
+      });
+      jest.mocked(submitKycWithDocument).mockResolvedValue(SUBMISSION);
+      await renderWithProviders(<KycScreen />);
+
+      await pickNic();
+      await fireEvent.press(screen.getByRole('button', { name: kycContent.extract }));
+
+      expect(await screen.findByText(kycContent.extractDone)).toBeOnTheScreen();
+      expect(extractKycNicOcr).toHaveBeenCalledWith('kyc/user-1/nic.jpg');
+      expect(screen.getByLabelText(kycContent.fullNameLabel)).toHaveDisplayValue('Jane Doe');
+      expect(screen.getByLabelText(kycContent.nicLabel)).toHaveDisplayValue('199012345678');
+      expect(screen.getByLabelText(kycContent.dateOfBirthLabel)).toHaveDisplayValue('15/03/1995');
+
+      await fireEvent.press(screen.getByRole('button', { name: kycContent.submit }));
+
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/smart-meter'));
+      expect(submitKycWithDocument).toHaveBeenCalledWith(
+        { fullName: 'Jane Doe', nicNumber: '199012345678', dateOfBirth: '1995-03-15' },
+        NIC_DOCUMENT,
+        'kyc/user-1/nic.jpg',
+      );
+      expect(uploadKycFile).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps typed values for fields the OCR could not read', async () => {
+      jest.mocked(uploadKycFile).mockResolvedValue('k');
+      jest.mocked(extractKycNicOcr).mockResolvedValue({
+        fullName: '',
+        nicNumber: '199012345678',
+        dateOfBirth: '',
+      });
+      await renderWithProviders(<KycScreen />);
+
+      await fireEvent.changeText(screen.getByLabelText(kycContent.fullNameLabel), 'Typed Name');
+      await pickNic();
+      await fireEvent.press(screen.getByRole('button', { name: kycContent.extract }));
+
+      expect(await screen.findByText(kycContent.extractPartial)).toBeOnTheScreen();
+      expect(screen.getByLabelText(kycContent.fullNameLabel)).toHaveDisplayValue('Typed Name');
+      expect(screen.getByLabelText(kycContent.nicLabel)).toHaveDisplayValue('199012345678');
+    });
+
+    it('says so when nothing could be read', async () => {
+      jest.mocked(uploadKycFile).mockResolvedValue('k');
+      jest
+        .mocked(extractKycNicOcr)
+        .mockResolvedValue({ fullName: '', nicNumber: '', dateOfBirth: '' });
+      await renderWithProviders(<KycScreen />);
+
+      await pickNic();
+      await fireEvent.press(screen.getByRole('button', { name: kycContent.extract }));
+
+      expect(await screen.findByText(kycContent.extractEmpty)).toBeOnTheScreen();
+    });
+
+    it('asks for manual entry when the extraction fails', async () => {
+      jest.mocked(uploadKycFile).mockResolvedValue('k');
+      jest
+        .mocked(extractKycNicOcr)
+        .mockRejectedValue(new ApiError('UPSTREAM_UNAVAILABLE', 'down', 503));
+      await renderWithProviders(<KycScreen />);
+
+      await pickNic();
+      await fireEvent.press(screen.getByRole('button', { name: kycContent.extract }));
+
+      expect(await screen.findByText(kycContent.extractFailed)).toBeOnTheScreen();
+      expect(router.push).not.toHaveBeenCalled();
+    });
   });
 
   it('shows an upload error and stays on the screen', async () => {

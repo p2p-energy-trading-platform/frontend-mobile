@@ -20,6 +20,13 @@ export function toIsoDate(value: string): string | undefined {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : undefined;
 }
 
+export function fromIsoDate(value: string): string {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return '';
+  const [, year, month, day] = match;
+  return `${day}/${month}/${year}`;
+}
+
 // Validates a Sri Lankan NIC number (both old and new formats).
 export function isValidSriLankanNicNumber(value: string) {
   const nic = value.trim().toUpperCase();

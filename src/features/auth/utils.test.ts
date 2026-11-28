@@ -12,6 +12,7 @@ import {
   isValidSriLankanNicNumber,
   maskEmail,
   PASSWORD_MAX_LENGTH,
+  fromIsoDate,
   toIsoDate,
 } from './utils';
 
@@ -37,6 +38,17 @@ describe('isValidSriLankanNicNumber', () => {
     ['future year', '209912345678'],
   ])('rejects %s', (_label, nic) => {
     expect(isValidSriLankanNicNumber(nic)).toBe(false);
+  });
+});
+
+describe('fromIsoDate', () => {
+  it('turns YYYY-MM-DD into DD/MM/YYYY', () => {
+    expect(fromIsoDate('1995-03-15')).toBe('15/03/1995');
+  });
+
+  it('returns an empty string for anything else', () => {
+    expect(fromIsoDate('')).toBe('');
+    expect(fromIsoDate('15/03/1995')).toBe('');
   });
 });
 

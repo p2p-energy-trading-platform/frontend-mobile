@@ -50,12 +50,15 @@ export async function readDocument(document: PickedDocument): Promise<Blob> {
 
 // Presigned storage URL, not the gateway, so no auth header.
 export async function uploadKycDocument(uploadUrl: string, file: Blob, contentType: string) {
+  // Expo's fetch sends the Blob's own type as Content-Type, and a file read from a uri has none.
+  // The URL is signed for this exact type, so a missing one fails with SignatureDoesNotMatch.
+  const body = file.type === contentType ? file : file.slice(0, file.size, contentType);
   let response: Response;
 
   try {
     response = await fetch(uploadUrl, {
       method: 'PUT',
-      body: file,
+      body,
       headers: { 'Content-Type': contentType },
     });
   } catch {
@@ -69,10 +72,20 @@ export function submitKyc(request: KycSubmitRequest) {
   return apiRequest<KycSubmission>('/api/v1/kyc', { method: 'POST', body: request });
 }
 
-export async function submitKycWithDocument(
-  details: Omit<KycSubmitRequest, 'documentPath'>,
-  document: PickedDocument,
-): Promise<KycSubmission> {
+export type KycNicOcrResult = {
+  fullName: string;
+  dateOfBirth: string;
+  nicNumber: string;
+};
+
+export function extractKycNicOcr(objectKey: string) {
+  return apiRequest<KycNicOcrResult>('/api/v1/kyc/extract-nic-ocr', {
+    method: 'POST',
+    body: { objectKey },
+  });
+}
+
+export async function uploadKycFile(document: PickedDocument): Promise<string> {
   const file = await readDocument(document);
   const { uploadUrl, objectKey } = await createKycUploadUrl(
     document.mimeType,
@@ -81,5 +94,15 @@ export async function submitKycWithDocument(
 
   await uploadKycDocument(uploadUrl, file, document.mimeType);
 
-  return submitKyc({ ...details, documentPath: objectKey });
+  return objectKey;
+}
+
+export async function submitKycWithDocument(
+  details: Omit<KycSubmitRequest, 'documentPath'>,
+  document: PickedDocument,
+  objectKey?: string,
+): Promise<KycSubmission> {
+  const documentPath = objectKey ?? (await uploadKycFile(document));
+
+  return submitKyc({ ...details, documentPath });
 }
