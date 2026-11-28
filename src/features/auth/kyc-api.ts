@@ -50,12 +50,15 @@ export async function readDocument(document: PickedDocument): Promise<Blob> {
 
 // Presigned storage URL, not the gateway, so no auth header.
 export async function uploadKycDocument(uploadUrl: string, file: Blob, contentType: string) {
+  // Expo's fetch sends the Blob's own type as Content-Type, and a file read from a uri has none.
+  // The URL is signed for this exact type, so a missing one fails with SignatureDoesNotMatch.
+  const body = file.type === contentType ? file : file.slice(0, file.size, contentType);
   let response: Response;
 
   try {
     response = await fetch(uploadUrl, {
       method: 'PUT',
-      body: file,
+      body,
       headers: { 'Content-Type': contentType },
     });
   } catch {
