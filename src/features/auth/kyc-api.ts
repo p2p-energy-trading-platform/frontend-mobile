@@ -72,10 +72,20 @@ export function submitKyc(request: KycSubmitRequest) {
   return apiRequest<KycSubmission>('/api/v1/kyc', { method: 'POST', body: request });
 }
 
-export async function submitKycWithDocument(
-  details: Omit<KycSubmitRequest, 'documentPath'>,
-  document: PickedDocument,
-): Promise<KycSubmission> {
+export type KycNicOcrResult = {
+  fullName: string;
+  dateOfBirth: string;
+  nicNumber: string;
+};
+
+export function extractKycNicOcr(objectKey: string) {
+  return apiRequest<KycNicOcrResult>('/api/v1/kyc/extract-nic-ocr', {
+    method: 'POST',
+    body: { objectKey },
+  });
+}
+
+export async function uploadKycFile(document: PickedDocument): Promise<string> {
   const file = await readDocument(document);
   const { uploadUrl, objectKey } = await createKycUploadUrl(
     document.mimeType,
@@ -84,5 +94,15 @@ export async function submitKycWithDocument(
 
   await uploadKycDocument(uploadUrl, file, document.mimeType);
 
-  return submitKyc({ ...details, documentPath: objectKey });
+  return objectKey;
+}
+
+export async function submitKycWithDocument(
+  details: Omit<KycSubmitRequest, 'documentPath'>,
+  document: PickedDocument,
+  objectKey?: string,
+): Promise<KycSubmission> {
+  const documentPath = objectKey ?? (await uploadKycFile(document));
+
+  return submitKyc({ ...details, documentPath });
 }

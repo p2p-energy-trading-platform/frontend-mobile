@@ -1,6 +1,6 @@
 import { saveAuthTokens } from '@/lib/auth-token-store';
 
-import { KycUploadError, submitKycWithDocument } from './kyc-api';
+import { extractKycNicOcr, KycUploadError, submitKycWithDocument } from './kyc-api';
 
 function jsonResponse(status: number, body: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => body } as Response;
@@ -101,5 +101,35 @@ describe('submitKycWithDocument', () => {
 
     await expect(submitKycWithDocument(DETAILS, DOCUMENT)).rejects.toBeInstanceOf(KycUploadError);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('submits with an already uploaded file without uploading it again', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(201, { id: 'kyc-1', state: 'PENDING' }));
+
+    await submitKycWithDocument(DETAILS, DOCUMENT, 'kyc/u1/nic.jpg');
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('http://localhost:8000/api/v1/kyc');
+    expect(JSON.parse(String(init.body))).toEqual({ ...DETAILS, documentPath: 'kyc/u1/nic.jpg' });
+  });
+});
+
+describe('extractKycNicOcr', () => {
+  beforeEach(async () => {
+    fetchMock.mockReset();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    await saveAuthTokens({ accessToken: 'access', refreshToken: 'refresh' });
+  });
+
+  it('sends the storage path and returns the details read from the NIC', async () => {
+    const details = { fullName: 'Jane Doe', nicNumber: '199012345678', dateOfBirth: '1995-03-15' };
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, details));
+
+    await expect(extractKycNicOcr('kyc/u1/nic.jpg')).resolves.toEqual(details);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('http://localhost:8000/api/v1/kyc/extract-nic-ocr');
+    expect(JSON.parse(String(init.body))).toEqual({ objectKey: 'kyc/u1/nic.jpg' });
   });
 });
