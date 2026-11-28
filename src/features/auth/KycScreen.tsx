@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppText } from '@/shared/components/ui/AppText';
+import { Icon } from '@/shared/components/ui/Icon';
 import { TextField } from '@/shared/components/ui/TextField';
+import { useTheme } from '@/shared/design-system/hooks/use-theme';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { canAccessKyc, useAppStore } from '@/store/app-store';
 
@@ -18,6 +20,7 @@ import { useKyc } from './hooks';
 
 export default function KycScreen() {
   const goBack = useGoBack();
+  const { theme } = useTheme();
   const form = useKyc();
   // checked once on open, so a successful submit still moves on to the smart meter step
   const [allowed] = useState(() => canAccessKyc(useAppStore.getState().user));
@@ -96,10 +99,36 @@ export default function KycScreen() {
             description={item.description}
             document={form.documents[item.key]}
             error={form.documentErrors[item.key]}
-            disabled={form.picking || form.submitting}
+            disabled={form.picking || form.submitting || form.extracting}
             onBrowse={() => void form.browse(item.key)}
           />
         ))}
+
+        {form.documents.nic ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: form.extracting || form.submitting }}
+            disabled={form.extracting || form.submitting}
+            onPress={() => void form.extractDetails()}
+            className="h-11 flex-row items-center justify-center gap-2 rounded-xl border"
+            style={{
+              borderColor: theme.borderInput,
+              backgroundColor: theme.surface,
+              opacity: form.extracting || form.submitting ? 0.6 : 1,
+            }}
+          >
+            <Icon name="file-text" size={16} color={theme.accent} />
+            <AppText preset="label" tone="accent">
+              {form.extracting ? kycContent.extracting : kycContent.extract}
+            </AppText>
+          </Pressable>
+        ) : null}
+
+        {form.ocrMessage ? (
+          <AppText accessibilityLiveRegion="polite" preset="caption" tone="textSecondary">
+            {form.ocrMessage}
+          </AppText>
+        ) : null}
       </View>
 
       <AuthMessage message={form.formError} />
