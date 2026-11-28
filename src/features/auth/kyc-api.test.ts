@@ -15,7 +15,7 @@ const DOCUMENT = {
   size: 2048,
 };
 const DETAILS = { fullName: 'Jane Doe', nicNumber: '199012345678', dateOfBirth: '1995-03-15' };
-const BLOB = { size: 2048 } as Blob;
+const BLOB = { size: 2048, type: 'image/jpeg' } as Blob;
 
 describe('submitKycWithDocument', () => {
   beforeEach(async () => {
@@ -63,6 +63,28 @@ describe('submitKycWithDocument', () => {
       ...DETAILS,
       documentPath: 'kyc/u1/nic.jpg',
     });
+  });
+
+  it('gives an untyped file the signed content type before uploading', async () => {
+    const typed = { size: 2048, type: 'image/jpeg' } as Blob;
+    const untyped = { size: 2048, type: '', slice: jest.fn(() => typed) } as unknown as Blob;
+
+    fetchMock
+      .mockResolvedValueOnce({ blob: async () => untyped })
+      .mockResolvedValueOnce(
+        jsonResponse(200, {
+          uploadUrl: 'https://storage.example.com/u',
+          objectKey: 'k',
+          expiresIn: 1,
+        }),
+      )
+      .mockResolvedValueOnce({ ok: true, status: 200 })
+      .mockResolvedValueOnce(jsonResponse(201, { id: 'kyc-1', state: 'PENDING' }));
+
+    await submitKycWithDocument(DETAILS, DOCUMENT);
+
+    expect(untyped.slice).toHaveBeenCalledWith(0, 2048, 'image/jpeg');
+    expect((fetchMock.mock.calls[2] as [string, RequestInit])[1].body).toBe(typed);
   });
 
   it('does not submit when the storage upload fails', async () => {
