@@ -9,7 +9,7 @@ import {
   verifyEmailContent,
 } from './constants';
 import { getAuthErrorMessage } from './errors';
-import { KycUploadError, submitKycWithDocument } from './kyc-api';
+import { extractKycNicOcr, KycUploadError, submitKycWithDocument, uploadKycFile } from './kyc-api';
 import { pickDocument } from './pick-document';
 import { beginSession, beginSignUp, markEmailVerified, restoreSession } from './session';
 import type {
@@ -23,6 +23,7 @@ import type {
 import { useCountdown } from './components/use-countdown';
 import {
   formatDateInput,
+  fromIsoDate,
   getDocumentError,
   getKycErrors,
   getSignInErrors,
@@ -326,10 +327,15 @@ export function useKyc() {
   const [picking, setPicking] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string>();
+  const [extracting, setExtracting] = useState(false);
+  const [ocrMessage, setOcrMessage] = useState<string>();
+  // the file uploaded for OCR, reused on submit so it is not uploaded twice
+  const [uploaded, setUploaded] = useState<{ document: PickedDocument; objectKey: string }>();
 
   // a ref blocks a second tap in the same frame, before `picking` has re-rendered
   const pickingRef = useRef(false);
   const submittingRef = useRef(false);
+  const extractingRef = useRef(false);
 
   const allErrors = getKycErrors({ fullName, nic, dateOfBirth, documents });
 
@@ -377,6 +383,7 @@ export function useKyc() {
 
       if (!error) {
         setDocuments((prev) => ({ ...prev, [key]: document }));
+        setOcrMessage(undefined);
       }
     } finally {
       pickingRef.current = false;
@@ -384,8 +391,49 @@ export function useKyc() {
     }
   };
 
+  const extractDetails = async () => {
+    const document = documents.nic;
+    if (!document || extractingRef.current || submittingRef.current) return;
+
+    extractingRef.current = true;
+    setExtracting(true);
+    setOcrMessage(undefined);
+
+    try {
+      let objectKey = uploaded?.document === document ? uploaded.objectKey : undefined;
+
+      if (!objectKey) {
+        objectKey = await uploadKycFile(document);
+        setUploaded({ document, objectKey });
+      }
+
+      const result = await extractKycNicOcr(objectKey);
+      const name = result.fullName.trim();
+      const nicNumber = result.nicNumber.trim();
+      const birthDate = fromIsoDate(result.dateOfBirth.trim());
+
+      if (!name && !nicNumber && !birthDate) {
+        setOcrMessage(kycContent.extractEmpty);
+        return;
+      }
+
+      if (name) setFullName(name);
+      if (nicNumber) setNic(nicNumber.replace(/\s/g, '').toUpperCase());
+      if (birthDate) setDateOfBirthValue(birthDate);
+
+      setOcrMessage(
+        name && nicNumber && birthDate ? kycContent.extractDone : kycContent.extractPartial,
+      );
+    } catch {
+      setOcrMessage(kycContent.extractFailed);
+    } finally {
+      extractingRef.current = false;
+      setExtracting(false);
+    }
+  };
+
   const sendKyc = async (document: PickedDocument, isoDateOfBirth: string) => {
-    if (submittingRef.current) return;
+    if (submittingRef.current || extractingRef.current) return;
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -395,6 +443,7 @@ export function useKyc() {
       const submission = await submitKycWithDocument(
         { fullName: fullName.trim(), nicNumber: nic, dateOfBirth: isoDateOfBirth },
         document,
+        uploaded?.document === document ? uploaded.objectKey : undefined,
       );
 
       const { user, setUser } = useAppStore.getState();
@@ -438,9 +487,12 @@ export function useKyc() {
     errors,
     picking,
     submitting,
+    extracting,
+    ocrMessage,
     formError,
     touch,
     browse,
+    extractDetails,
     submit,
     skip,
   };
