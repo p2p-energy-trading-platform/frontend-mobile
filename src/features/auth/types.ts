@@ -57,14 +57,4 @@ export type KycErrors = {
   documents?: string;
 };
 
-export type MeterType = 'advanced' | 'standard';
 
-export type SmartMeterValues = {
-  serial: string;
-  zone: string;
-};
-
-export type SmartMeterErrors = {
-  serial?: string;
-  zone?: string;
-};
