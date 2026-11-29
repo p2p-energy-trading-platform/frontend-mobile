@@ -56,5 +56,3 @@ export type KycErrors = {
   dateOfBirth?: string;
   documents?: string;
 };
-
-

@@ -114,4 +114,3 @@ export const smartMeterContent = {
   submitting: 'Sending…',
   skip: 'Skip for now, connect your meter later from Home',
 };
-
