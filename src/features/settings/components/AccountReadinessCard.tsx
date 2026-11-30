@@ -8,11 +8,44 @@ import { useTheme } from '@/shared/design-system/hooks/use-theme';
 import { readinessItems } from '../constants';
 import type { ReadinessStatus } from '../types';
 
-export function AccountReadinessCard() {
+export function AccountReadinessCard({
+  emailStatus,
+  kycStatus,
+}: {
+  emailStatus: string;
+  kycStatus?: string;
+}) {
   const { theme } = useTheme();
 
-  const toneColor = (tone: ReadinessStatus) =>
-    tone === 'success' ? theme.success : theme.feedback.info.icon;
+  const emailVerified =
+    emailStatus.toUpperCase() !== 'PENDING' && emailStatus.toUpperCase() !== 'UNVERIFIED';
+  const kycApproved =
+    kycStatus?.toUpperCase() === 'VERIFIED' || kycStatus?.toUpperCase() === 'APPROVED';
+  const items = readinessItems.map((item) => {
+    if (item.title === 'Email') {
+      return {
+        ...item,
+        status: emailVerified ? 'Verified' : 'Pending verification',
+        hint: emailVerified ? 'Ready for sign-in' : 'Confirm your email address',
+        tone: emailVerified ? ('success' as const) : ('warning' as const),
+      };
+    }
+    if (item.title === 'Identity / KYC') {
+      return {
+        ...item,
+        status: kycApproved ? 'Approved' : 'Pending',
+        hint: kycApproved ? 'Identity confirmed' : 'Verification is in progress',
+        tone: kycApproved ? ('success' as const) : ('warning' as const),
+      };
+    }
+    return item;
+  });
+  const readyCount = items.filter((item) => item.tone !== 'warning').length;
+  const toneColor = (tone: ReadinessStatus) => {
+    if (tone === 'success') return theme.success;
+    if (tone === 'warning') return theme.warning;
+    return theme.feedback.info.icon;
+  };
 
   return (
     <Card compact>
@@ -20,11 +53,11 @@ export function AccountReadinessCard() {
         <View className="flex-row items-center justify-between">
           <AppText className="text-sm font-bold">Account readiness</AppText>
           <AppText className="text-xs font-bold" style={{ color: theme.success }}>
-            4 of 4 ready
+            {readyCount} of 4 ready
           </AppText>
         </View>
         <View className="flex-row flex-wrap gap-2">
-          {readinessItems.map((item) => {
+          {items.map((item) => {
             const color = toneColor(item.tone);
 
             return (

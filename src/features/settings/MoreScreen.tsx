@@ -8,6 +8,8 @@ import { AppShell } from '@/shared/components/ui/layout/AppShell';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 
 import { ReadinessSummaryCard } from './components/ReadinessSummaryCard';
+import { getAccountInitials, getAccountName } from '@/features/auth/account-display';
+import { useAppStore } from '@/store/app-store';
 
 type MenuItem = {
   title: string;
@@ -78,6 +80,14 @@ function MenuSection({ title, items }: { title: string; items: MenuItem[] }) {
 export default function MoreScreen() {
   const { theme, colorScheme } = useTheme();
   const router = useRouter();
+  const user = useAppStore((state) => state.user);
+  const accountName = getAccountName(user);
+  const initials = getAccountInitials(user?.name);
+  const emailVerified = Boolean(
+    user?.status &&
+    user.status.toUpperCase() !== 'PENDING' &&
+    user.status.toUpperCase() !== 'UNVERIFIED',
+  );
   const openSettings = () => router.push('/settings');
   const showComingSoon = (feature: string) =>
     Alert.alert(feature, 'This section is not available in the current preview.');
@@ -127,7 +137,7 @@ export default function MoreScreen() {
   };
 
   return (
-    <AppShell initials="AA">
+    <AppShell>
       <ScrollView
         className="flex-1"
         showsVerticalScrollIndicator={false}
@@ -151,7 +161,9 @@ export default function MoreScreen() {
             className="h-12 w-12 items-center justify-center rounded-full"
             style={{ backgroundColor: theme.accent }}
           >
-            <Icon name="person" size={22} color={theme.accentForeground} />
+            <AppText className="text-sm font-bold" style={{ color: theme.accentForeground }}>
+              {initials || 'GX'}
+            </AppText>
             <View
               className="absolute -bottom-0.5 -right-0.5 h-4 w-4 items-center justify-center rounded-full border"
               style={{ backgroundColor: theme.accent, borderColor: theme.surface }}
@@ -160,20 +172,30 @@ export default function MoreScreen() {
             </View>
           </View>
           <View className="flex-1 gap-0.5">
-            <AppText className="text-sm font-semibold">Aisha Al-Zaabi</AppText>
+            <AppText className="text-sm font-semibold">{accountName}</AppText>
             <AppText className="text-[10px]" tone="textSecondary">
-              Member since June 2025
+              {user?.email ?? ''}
             </AppText>
             <View
               className="mt-0.5 self-start flex-row items-center gap-1 rounded-full px-2 py-0.5"
-              style={{ backgroundColor: theme.feedback.success.background }}
+              style={{
+                backgroundColor: emailVerified
+                  ? theme.feedback.success.background
+                  : theme.feedback.warning.background,
+              }}
             >
-              <Icon name="shield-check" size={10} color={theme.feedback.success.icon} />
+              <Icon
+                name="shield-check"
+                size={10}
+                color={emailVerified ? theme.feedback.success.icon : theme.feedback.warning.icon}
+              />
               <AppText
                 className="text-[9px] font-semibold"
-                style={{ color: theme.feedback.success.text }}
+                style={{
+                  color: emailVerified ? theme.feedback.success.text : theme.feedback.warning.text,
+                }}
               >
-                Verified account
+                {emailVerified ? 'Verified account' : 'Email verification pending'}
               </AppText>
             </View>
           </View>

@@ -24,6 +24,26 @@ export type MeResponse = SessionUser & {
   role: string;
 };
 
+export type AccountProfileResponse = {
+  name?: string;
+  email?: string;
+  legalName?: string;
+  dateOfBirth?: string;
+  nationality?: string;
+  mobile?: string;
+  phone?: string;
+  residentialAddress?: string;
+  address?: string;
+  emirate?: string;
+  avatarUrl?: string;
+};
+
+export type EmailChangeResponse = {
+  success?: boolean;
+  message?: string;
+  email?: string;
+};
+
 export type GoogleExchangeResponse = SessionTokensPayload & {
   userId: string;
   email: string;
@@ -61,6 +81,37 @@ export function resendOtp(email: string) {
 
 export function getMe() {
   return apiRequest<MeResponse>('/api/v1/auth/me');
+}
+
+export function getAccountProfile() {
+  return apiRequest<AccountProfileResponse>('/api/v1/auth/profile');
+}
+
+export function updateAccountProfile(body: { name: string }) {
+  return apiRequest<AccountProfileResponse>('/api/v1/auth/profile', { method: 'PATCH', body });
+}
+
+export function changePassword(body: { currentPassword: string; newPassword: string }) {
+  return apiRequest<{ success?: boolean; message?: string }>('/api/v1/auth/change-password', {
+    method: 'POST',
+    body,
+  });
+}
+
+export function requestEmailChange(body: { newEmail: string }) {
+  return apiRequest<EmailChangeResponse>('/api/v1/auth/email-change', {
+    method: 'POST',
+    body,
+  });
+}
+
+/** The emailed deep-link token is sufficient to confirm an email change. */
+export function verifyEmailChange(body: { token: string }) {
+  return apiRequest<EmailChangeResponse>('/api/v1/auth/email-change/verify', {
+    method: 'POST',
+    body,
+    auth: false,
+  });
 }
 
 export function exchangeGoogleHandoff(body: { handoff: string; codeVerifier: string }) {

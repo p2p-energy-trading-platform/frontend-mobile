@@ -7,11 +7,11 @@ import { Card } from '@/shared/components/ui/Card';
 import { Icon } from '@/shared/components/ui/Icon';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 
-type ProfileCardProps = { displayName: string };
+type ProfileCardProps = { displayName: string; initials: string; avatarUrl?: string };
 
-export function ProfileCard({ displayName }: ProfileCardProps) {
+export function ProfileCard({ displayName, initials, avatarUrl }: ProfileCardProps) {
   const { theme } = useTheme();
-  const [avatarUri, setAvatarUri] = useState<string>();
+  const [avatarUri, setAvatarUri] = useState<string | undefined>(avatarUrl);
 
   const pickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -41,7 +41,7 @@ export function ProfileCard({ displayName }: ProfileCardProps) {
             <Image source={{ uri: avatarUri }} className="h-24 w-24 rounded-full" />
           ) : (
             <AppText className="text-2xl font-bold" style={{ color: theme.accentForeground }}>
-              AA
+              {initials}
             </AppText>
           )}
           <Pressable

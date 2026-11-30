@@ -1,6 +1,6 @@
 import type { IconName } from '@/shared/components/ui/Icon';
 
-export type ReadinessStatus = 'success' | 'info';
+export type ReadinessStatus = 'success' | 'info' | 'warning';
 
 export type ReadinessItem = {
   title: string;
