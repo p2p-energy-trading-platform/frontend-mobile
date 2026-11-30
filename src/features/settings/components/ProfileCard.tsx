@@ -41,7 +41,7 @@ export function ProfileCard({ displayName, initials, avatarUrl }: ProfileCardPro
             <Image source={{ uri: avatarUri }} className="h-24 w-24 rounded-full" />
           ) : (
             <AppText className="text-2xl font-body-bold" style={{ color: theme.accentForeground }}>
-              AA
+              {initials}
             </AppText>
           )}
           <Pressable

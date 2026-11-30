@@ -17,8 +17,6 @@ export function AccountReadinessCard({
   kycStatus?: string;
 }) {
   const { theme } = useTheme();
-  const { done, total } = getReadinessProgress(readinessItems);
-
   const emailVerified =
     emailStatus.toUpperCase() !== 'PENDING' && emailStatus.toUpperCase() !== 'UNVERIFIED';
   const kycApproved =
@@ -30,6 +28,7 @@ export function AccountReadinessCard({
         status: emailVerified ? 'Verified' : 'Pending verification',
         hint: emailVerified ? 'Ready for sign-in' : 'Confirm your email address',
         tone: emailVerified ? ('success' as const) : ('warning' as const),
+        done: emailVerified,
       };
     }
     if (item.title === 'Identity / KYC') {
@@ -38,11 +37,12 @@ export function AccountReadinessCard({
         status: kycApproved ? 'Approved' : 'Pending',
         hint: kycApproved ? 'Identity confirmed' : 'Verification is in progress',
         tone: kycApproved ? ('success' as const) : ('warning' as const),
+        done: kycApproved,
       };
     }
     return item;
   });
-  const readyCount = items.filter((item) => item.tone !== 'warning').length;
+  const { done, total } = getReadinessProgress(items);
   const toneColor = (tone: ReadinessStatus) => {
     if (tone === 'success') return theme.success;
     if (tone === 'warning') return theme.warning;

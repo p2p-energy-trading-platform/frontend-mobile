@@ -16,6 +16,10 @@ describe('MoreScreen', () => {
     useAppStore.getState().setUser({ userId: 'user-1', email: 'name@example.com' });
   });
 
+  afterEach(async () => {
+    await screen.unmount();
+  });
+
   it('shows the account menu', async () => {
     await renderWithProviders(<MoreScreen />);
 
@@ -54,6 +58,5 @@ describe('MoreScreen', () => {
 
     expect(router.push).not.toHaveBeenCalledWith('/kyc');
     expect(alert).toHaveBeenCalled();
-    await screen.unmount();
   });
 });

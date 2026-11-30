@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
+import { getAccountInitials, getAccountName } from '@/features/auth/account-display';
 import { useSignOut } from '@/features/auth/use-sign-out';
 import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
@@ -12,8 +13,6 @@ import { useTheme } from '@/shared/design-system/hooks/use-theme';
 import { canAccessKyc, useAppStore } from '@/store/app-store';
 
 import { ReadinessSummaryCard } from './components/ReadinessSummaryCard';
-import { getAccountInitials, getAccountName } from '@/features/auth/account-display';
-import { useAppStore } from '@/store/app-store';
 
 type MenuItem = {
   title: string;
@@ -88,7 +87,15 @@ export default function MoreScreen() {
   const { theme, colorScheme } = useTheme();
   const router = useRouter();
   const signOut = useSignOut();
-  const canSubmitKyc = useAppStore((state) => canAccessKyc(state.user));
+  const user = useAppStore((state) => state.user);
+  const canSubmitKyc = canAccessKyc(user);
+  const accountName = getAccountName(user);
+  const initials = getAccountInitials(user?.name);
+  const emailVerified = Boolean(
+    user?.status &&
+    user.status.toUpperCase() !== 'PENDING' &&
+    user.status.toUpperCase() !== 'UNVERIFIED',
+  );
   const [signingOut, setSigningOut] = useState(false);
 
   const openSettings = () => router.push('/settings');
@@ -172,7 +179,7 @@ export default function MoreScreen() {
             className="h-12 w-12 items-center justify-center rounded-full"
             style={{ backgroundColor: theme.accent }}
           >
-            <AppText className="text-sm font-bold" style={{ color: theme.accentForeground }}>
+            <AppText className="text-sm font-body-bold" style={{ color: theme.accentForeground }}>
               {initials || 'GX'}
             </AppText>
             <View
@@ -183,9 +190,9 @@ export default function MoreScreen() {
             </View>
           </View>
           <View className="flex-1 gap-0.5">
-            <AppText className="text-sm font-body-semibold">Aisha Al-Zaabi</AppText>
+            <AppText className="text-sm font-body-semibold">{accountName}</AppText>
             <AppText className="font-body text-[10px]" tone="textSecondary">
-              Member since June 2025
+              {user?.email ?? ''}
             </AppText>
             <View
               className="mt-0.5 self-start flex-row items-center gap-1 rounded-full px-2 py-0.5"
@@ -202,7 +209,9 @@ export default function MoreScreen() {
               />
               <AppText
                 className="text-[9px] font-body-semibold"
-                style={{ color: theme.feedback.success.text }}
+                style={{
+                  color: emailVerified ? theme.feedback.success.text : theme.feedback.warning.text,
+                }}
               >
                 {emailVerified ? 'Verified account' : 'Email verification pending'}
               </AppText>
