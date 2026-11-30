@@ -8,6 +8,14 @@ export type ReadinessItem = {
   hint: string;
   icon: IconName;
   tone: ReadinessStatus;
+  done: boolean;
+};
+
+export type ReadinessProgress = {
+  done: number;
+  total: number;
+  percent: number;
+  next?: ReadinessItem;
 };
 
 export type ProfileDetail = {

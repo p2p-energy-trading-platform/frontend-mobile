@@ -1,11 +1,15 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
+import { useSignOut } from '@/features/auth/use-sign-out';
 import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
 import { Icon, type IconName } from '@/shared/components/ui/Icon';
+import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { AppShell } from '@/shared/components/ui/layout/AppShell';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
+import { canAccessKyc, useAppStore } from '@/store/app-store';
 
 import { ReadinessSummaryCard } from './components/ReadinessSummaryCard';
 
@@ -22,7 +26,10 @@ function MenuSection({ title, items }: { title: string; items: MenuItem[] }) {
 
   return (
     <View className="gap-2">
-      <AppText className="ml-1 text-[10px] font-bold uppercase tracking-[1px]" tone="textTertiary">
+      <AppText
+        className="ml-1 text-[10px] font-body-bold uppercase tracking-[1px]"
+        tone="textTertiary"
+      >
         {title}
       </AppText>
       <Card compact>
@@ -43,14 +50,14 @@ function MenuSection({ title, items }: { title: string; items: MenuItem[] }) {
                 </View>
                 <View className="flex-1 gap-0.5">
                   <View className="flex-row items-center gap-2">
-                    <AppText className="text-[13px] font-semibold">{item.title}</AppText>
+                    <AppText className="text-[13px] font-body-semibold">{item.title}</AppText>
                     {item.badge ? (
                       <View
                         className="rounded-full px-2 py-0.5"
                         style={{ backgroundColor: theme.trade.amberBackground }}
                       >
                         <AppText
-                          className="text-[9px] font-bold"
+                          className="text-[9px] font-body-bold"
                           style={{ color: theme.trade.amberText }}
                         >
                           {item.badge}
@@ -58,7 +65,7 @@ function MenuSection({ title, items }: { title: string; items: MenuItem[] }) {
                       </View>
                     ) : null}
                   </View>
-                  <AppText className="text-[10px]" tone="textSecondary">
+                  <AppText className="font-body text-[10px]" tone="textSecondary">
                     {item.subtitle}
                   </AppText>
                 </View>
@@ -78,9 +85,25 @@ function MenuSection({ title, items }: { title: string; items: MenuItem[] }) {
 export default function MoreScreen() {
   const { theme, colorScheme } = useTheme();
   const router = useRouter();
+  const signOut = useSignOut();
+  const canSubmitKyc = useAppStore((state) => canAccessKyc(state.user));
+  const [signingOut, setSigningOut] = useState(false);
+
   const openSettings = () => router.push('/settings');
   const showComingSoon = (feature: string) =>
     Alert.alert(feature, 'This section is not available in the current preview.');
+
+  const logOut = async () => {
+    if (signingOut) return;
+
+    setSigningOut(true);
+
+    try {
+      await signOut();
+    } catch {
+      setSigningOut(false);
+    }
+  };
 
   const activityItems: MenuItem[] = [
     {
@@ -108,7 +131,8 @@ export default function MoreScreen() {
       title: 'Identity & verification',
       subtitle: 'Documents and verification status',
       icon: 'shield-check',
-      onPress: () => showComingSoon('Identity & verification'),
+      onPress: () =>
+        canSubmitKyc ? router.push('/kyc') : showComingSoon('Identity & verification'),
     },
     {
       title: 'Security & privacy',
@@ -139,12 +163,7 @@ export default function MoreScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerClassName="gap-3 px-4 pb-8 pt-3"
       >
-        <View className="gap-0.5">
-          <AppText className="text-xl font-bold">More</AppText>
-          <AppText className="text-xs" tone="textSecondary">
-            Manage your account and preferences
-          </AppText>
-        </View>
+        <PageHeader title="More" subtitle="Manage your account and preferences" />
 
         <Pressable
           accessibilityRole="button"
@@ -166,8 +185,8 @@ export default function MoreScreen() {
             </View>
           </View>
           <View className="flex-1 gap-0.5">
-            <AppText className="text-sm font-semibold">Aisha Al-Zaabi</AppText>
-            <AppText className="text-[10px]" tone="textSecondary">
+            <AppText className="text-sm font-body-semibold">Aisha Al-Zaabi</AppText>
+            <AppText className="font-body text-[10px]" tone="textSecondary">
               Member since June 2025
             </AppText>
             <View
@@ -176,7 +195,7 @@ export default function MoreScreen() {
             >
               <Icon name="shield-check" size={10} color={theme.feedback.success.icon} />
               <AppText
-                className="text-[9px] font-semibold"
+                className="text-[9px] font-body-semibold"
                 style={{ color: theme.feedback.success.text }}
               >
                 Verified account
@@ -218,16 +237,23 @@ export default function MoreScreen() {
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => showComingSoon('Log out')}
+          accessibilityLabel="Log out"
+          accessibilityState={{ disabled: signingOut, busy: signingOut }}
+          disabled={signingOut}
+          onPress={() => void logOut()}
           className="h-11 flex-row items-center justify-center gap-2 rounded-xl border"
-          style={{ backgroundColor: theme.surface, borderColor: theme.border }}
+          style={{
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+            opacity: signingOut ? 0.6 : 1,
+          }}
         >
           <Icon name="log-out" size={15} color={theme.textSecondary} />
-          <AppText className="text-xs font-semibold" tone="textSecondary">
+          <AppText className="text-xs font-body-semibold" tone="textSecondary">
             Log out
           </AppText>
         </Pressable>
-        <AppText className="text-center text-[10px]" tone="textTertiary">
+        <AppText className="font-body text-center text-[10px]" tone="textTertiary">
           GridX · v1.0.0
         </AppText>
       </ScrollView>

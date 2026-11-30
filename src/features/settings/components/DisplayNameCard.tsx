@@ -32,8 +32,8 @@ export function DisplayNameCard({ displayName, onSave }: DisplayNameCardProps) {
       <View className="gap-3">
         <View className="flex-row items-start justify-between gap-3">
           <View className="flex-1 gap-1">
-            <AppText className="text-[15px] font-bold">Display name</AppText>
-            <AppText className="text-xs leading-[18px]" tone="textSecondary">
+            <AppText className="text-[15px] font-body-bold">Display name</AppText>
+            <AppText className="font-body text-xs leading-[18px]" tone="textSecondary">
               This is how your name appears to other GridX participants.
             </AppText>
           </View>
@@ -46,7 +46,7 @@ export function DisplayNameCard({ displayName, onSave }: DisplayNameCardProps) {
             className="rounded-lg px-3 py-2"
             style={{ backgroundColor: theme.surfaceAlt }}
           >
-            <AppText className="font-semibold" tone="accent">
+            <AppText className="font-body-semibold" tone="accent">
               {editing ? 'Cancel' : 'Edit'}
             </AppText>
           </Pressable>
@@ -57,7 +57,7 @@ export function DisplayNameCard({ displayName, onSave }: DisplayNameCardProps) {
             <Button title="Save name" variant="accent" onPress={save} />
           </View>
         ) : (
-          <AppText className="text-sm font-semibold">{displayName}</AppText>
+          <AppText className="text-sm font-body-semibold">{displayName}</AppText>
         )}
       </View>
     </Card>
