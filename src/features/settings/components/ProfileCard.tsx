@@ -40,7 +40,7 @@ export function ProfileCard({ displayName }: ProfileCardProps) {
           {avatarUri ? (
             <Image source={{ uri: avatarUri }} className="h-24 w-24 rounded-full" />
           ) : (
-            <AppText className="text-2xl font-bold" style={{ color: theme.accentForeground }}>
+            <AppText className="text-2xl font-body-bold" style={{ color: theme.accentForeground }}>
               AA
             </AppText>
           )}
@@ -54,12 +54,12 @@ export function ProfileCard({ displayName }: ProfileCardProps) {
             <Icon name="camera" size={16} color={theme.text} />
           </Pressable>
         </View>
-        <AppText className="text-lg font-bold">{displayName}</AppText>
-        <AppText className="text-xs" tone="textSecondary">
+        <AppText className="text-lg font-body-bold">{displayName}</AppText>
+        <AppText className="font-body text-xs" tone="textSecondary">
           Member since June 2025
         </AppText>
         <Pressable accessibilityRole="button" onPress={pickPhoto} className="py-1">
-          <AppText className="text-[13px] font-semibold" tone="accent">
+          <AppText className="text-[13px] font-body-semibold" tone="accent">
             Upload photo
           </AppText>
         </Pressable>
