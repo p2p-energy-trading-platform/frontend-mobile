@@ -84,6 +84,12 @@ export default function MoreScreen() {
 
   const activityItems: MenuItem[] = [
     {
+      title: 'Forecast',
+      subtitle: '24-hour energy price outlook',
+      icon: 'cloud-sun',
+      onPress: () => router.push('/forecast' as never),
+    },
+    {
       title: 'Transaction history',
       subtitle: 'Top-ups, trades and withdrawals',
       icon: 'sync',

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { FilterDropdown } from '@/shared/components/ui/FilterDropdown';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
@@ -16,8 +17,15 @@ import { useMarket } from './hooks';
 
 export default function TradeScreen() {
   const snapshot = useMarket();
-  const [slot, setSlot] = useState(tradeSlots[0]?.value ?? '');
-  const slotLabel = tradeSlots.find((option) => option.value === slot)?.label ?? '';
+  const { slot: requestedSlot } = useLocalSearchParams<{ slot?: string }>();
+  const router = useRouter();
+  const [selectedSlot, setSelectedSlot] = useState(requestedSlot ?? tradeSlots[0]?.value ?? '');
+  const slot = requestedSlot ?? selectedSlot;
+  const slotOptions =
+    requestedSlot && !tradeSlots.some((option) => option.value === requestedSlot)
+      ? [...tradeSlots, { value: requestedSlot, label: requestedSlot.replace('-', ' – ') }]
+      : tradeSlots;
+  const slotLabel = slotOptions.find((option) => option.value === slot)?.label ?? '';
 
   return (
     <AppShell unreadCount={tradeHeader.unreadCount} initials={tradeHeader.initials}>
@@ -39,9 +47,12 @@ export default function TradeScreen() {
             <FilterDropdown
               icon="clock-3"
               accessibilityLabel="Delivery slot"
-              options={tradeSlots}
+              options={slotOptions}
               value={slot}
-              onChange={setSlot}
+              onChange={(nextSlot) => {
+                setSelectedSlot(nextSlot);
+                if (requestedSlot) router.setParams({ slot: undefined });
+              }}
             />
             <MarketStatusPill status={snapshot.status} />
           </View>

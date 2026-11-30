@@ -1,5 +1,34 @@
 export type Point = { x: number; y: number };
 
+/** Map evenly sampled values into an SVG plotting area. */
+export function seriesPoints(
+  values: number[],
+  width: number,
+  height: number,
+  minValue: number,
+  maxValue: number,
+): Point[] {
+  const span = Math.max(maxValue - minValue, Number.EPSILON);
+  return values.map((value, index) => ({
+    x: values.length < 2 ? width / 2 : (index / (values.length - 1)) * width,
+    y: height - ((value - minValue) / span) * height,
+  }));
+}
+
+/** Enclosed path between matching upper/lower confidence series. */
+export function confidenceBandPath(upper: Point[], lower: Point[]) {
+  if (upper.length < 2 || lower.length !== upper.length) return '';
+  const lowerPath = smoothPath([...lower].reverse());
+  if (!lowerPath) return '';
+  return `${smoothPath(upper)} ${lowerPath.replace(/^M/, 'L')} Z`;
+}
+
+/** Labels a half-hourly slot using the local 24-hour clock. */
+export function formatHalfHour(index: number) {
+  const minutes = Math.max(0, Math.min(47, Math.floor(index))) * 30;
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
 /** Smooth line through points (quadratic curves between midpoints). */
 export function smoothPath(points: Point[]) {
   if (points.length < 2) return '';
