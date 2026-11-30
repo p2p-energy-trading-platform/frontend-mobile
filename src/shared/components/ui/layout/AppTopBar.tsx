@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { AppText } from '@/shared/components/ui/AppText';
 import { Icon } from '@/shared/components/ui/Icon';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
+import { FontFamily } from '@/shared/design-system/tokens';
 
 type AppTopBarProps = {
   unreadCount?: number;
@@ -36,7 +37,7 @@ export function AppTopBar({
           <Icon name="bolt" size={16} color={theme.accentForeground} />
         </View>
 
-        <AppText className="text-lg font-bold">GridX</AppText>
+        <AppText style={{ fontSize: 18, fontFamily: FontFamily.heading }}>GridX</AppText>
       </View>
 
       <View className="flex-1" />
@@ -63,8 +64,12 @@ export function AppTopBar({
               style={{ backgroundColor: theme.accent }}
             >
               <AppText
-                className="text-[9px] font-bold leading-[14px]"
-                style={{ color: theme.accentForeground }}
+                style={{
+                  color: theme.accentForeground,
+                  fontSize: 9,
+                  lineHeight: 14,
+                  fontFamily: FontFamily.bodyBold,
+                }}
               >
                 {unreadCount > 9 ? '9+' : unreadCount}
               </AppText>
@@ -84,8 +89,12 @@ export function AppTopBar({
         >
           {initials ? (
             <AppText
-              className="text-[10px] font-bold leading-[15px]"
-              style={{ color: theme.accentForeground }}
+              style={{
+                color: theme.accentForeground,
+                fontSize: 10,
+                lineHeight: 15,
+                fontFamily: FontFamily.bodyBold,
+              }}
             >
               {initials}
             </AppText>

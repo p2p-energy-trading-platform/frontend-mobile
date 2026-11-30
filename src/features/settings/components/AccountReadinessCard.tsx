@@ -7,6 +7,7 @@ import { useTheme } from '@/shared/design-system/hooks/use-theme';
 
 import { readinessItems } from '../constants';
 import type { ReadinessStatus } from '../types';
+import { getReadinessProgress } from '../utils';
 
 export function AccountReadinessCard({
   emailStatus,
@@ -16,6 +17,7 @@ export function AccountReadinessCard({
   kycStatus?: string;
 }) {
   const { theme } = useTheme();
+  const { done, total } = getReadinessProgress(readinessItems);
 
   const emailVerified =
     emailStatus.toUpperCase() !== 'PENDING' && emailStatus.toUpperCase() !== 'UNVERIFIED';
@@ -51,9 +53,9 @@ export function AccountReadinessCard({
     <Card compact>
       <View className="gap-3">
         <View className="flex-row items-center justify-between">
-          <AppText className="text-sm font-bold">Account readiness</AppText>
-          <AppText className="text-xs font-bold" style={{ color: theme.success }}>
-            {readyCount} of 4 ready
+          <AppText className="text-sm font-body-bold">Account readiness</AppText>
+          <AppText className="text-xs font-body-bold" style={{ color: theme.success }}>
+            {done} of {total} ready
           </AppText>
         </View>
         <View className="flex-row flex-wrap gap-2">
@@ -68,17 +70,25 @@ export function AccountReadinessCard({
               >
                 <View className="flex-row items-center gap-2">
                   <Icon name={item.icon} size={15} color={color} />
-                  <AppText className="flex-1 text-[11px]" tone="textSecondary" numberOfLines={1}>
+                  <AppText
+                    className="font-body flex-1 text-[11px]"
+                    tone="textSecondary"
+                    numberOfLines={1}
+                  >
                     {item.title}
                   </AppText>
                 </View>
                 <View className="flex-row items-center gap-1.5">
                   <View className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
-                  <AppText className="shrink text-xs font-bold" style={{ color }} numberOfLines={1}>
+                  <AppText
+                    className="shrink text-xs font-body-bold"
+                    style={{ color }}
+                    numberOfLines={1}
+                  >
                     {item.status}
                   </AppText>
                 </View>
-                <AppText className="text-[10px]" tone="textTertiary" numberOfLines={1}>
+                <AppText className="font-body text-[10px]" tone="textTertiary" numberOfLines={1}>
                   {item.hint}
                 </AppText>
               </View>

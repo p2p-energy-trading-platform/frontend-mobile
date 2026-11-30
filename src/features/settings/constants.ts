@@ -7,6 +7,7 @@ export const readinessItems: ReadinessItem[] = [
     hint: 'Ready for sign-in',
     icon: 'mail',
     tone: 'success',
+    done: true,
   },
   {
     title: 'Identity / KYC',
@@ -14,6 +15,7 @@ export const readinessItems: ReadinessItem[] = [
     hint: 'Identity confirmed',
     icon: 'shield-check',
     tone: 'success',
+    done: true,
   },
   {
     title: 'Payment method',
@@ -21,6 +23,7 @@ export const readinessItems: ReadinessItem[] = [
     hint: 'Ready to transact',
     icon: 'account-balance-wallet',
     tone: 'success',
+    done: true,
   },
   {
     title: 'Smart meter',
@@ -28,6 +31,7 @@ export const readinessItems: ReadinessItem[] = [
     hint: 'Last synced just now',
     icon: 'sensors',
     tone: 'info',
+    done: true,
   },
 ];
 
