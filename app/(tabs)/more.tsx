@@ -1,1 +1,1 @@
-export { default } from '@/features/settings/SettingScreen';
+export { default } from '@/features/settings/MoreScreen';
