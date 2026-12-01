@@ -16,7 +16,7 @@ import { useMeterStatus } from './use-meter-status';
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { meterCard } = useMeterStatus();
+  const meter = useMeterStatus();
   const { userName, initials, unreadCount, property, meterStatus, position, summary, slot } =
     dashboardData;
 
@@ -25,8 +25,14 @@ export default function DashboardScreen() {
       <ScrollView className="flex-1" contentContainerClassName="gap-6 px-6 py-4">
         <GreetingHeader name={userName} property={property} meterStatus={meterStatus} />
 
-        {meterCard ? (
-          <MeterStatusCard {...meterCard} onAction={() => router.push('/smart-meter')} />
+        {meter.meterCard ? (
+          <MeterStatusCard
+            {...meter.meterCard}
+            onConnect={() => router.push('/smart-meter')}
+            onReverify={meter.reverify}
+            reverifying={meter.reverifying}
+            error={meter.reverifyError}
+          />
         ) : null}
 
         <EnergyPositionCard {...position} />
