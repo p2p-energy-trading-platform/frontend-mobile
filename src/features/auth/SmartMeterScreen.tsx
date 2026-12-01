@@ -9,7 +9,7 @@ import { AuthHeader } from './components/AuthHeader';
 import { AuthLayout } from './components/AuthLayout';
 import { AuthMessage } from './components/AuthMessage';
 import { StepIndicator } from './components/StepIndicator';
-import { AUTH_TOTAL_STEPS, smartMeterContent } from './constants';
+import { AUTH_TOTAL_STEPS, METER_ID_MAX_LENGTH, smartMeterContent } from './constants';
 import { useSmartMeter } from './hooks';
 
 export default function SmartMeterScreen() {
@@ -42,7 +42,7 @@ export default function SmartMeterScreen() {
         onBlur={form.touchMeterId}
         autoCapitalize="none"
         autoCorrect={false}
-        maxLength={30}
+        maxLength={METER_ID_MAX_LENGTH}
         editable={!form.submitting}
         error={form.meterIdError}
       />
