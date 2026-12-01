@@ -15,8 +15,7 @@ import {
 import { getAuthErrorMessage } from './errors';
 import { extractKycNicOcr, KycUploadError, submitKycWithDocument, uploadKycFile } from './kyc-api';
 
-import { claimMeter, validateMeter } from './meter-api';
-import { meterRegistrationQueryKey, saveMeterRegistration } from './meter-storage';
+import { claimMeter, myRegistrationQueryKey, validateMeter } from './meter-api';
 
 import { pickDocument } from './pick-document';
 import { beginSession, beginSignUp, markEmailVerified, restoreSession } from './session';
@@ -584,24 +583,8 @@ export function useSmartMeter() {
         return;
       }
 
-      const claim = await claimMeter(id);
-
-      if (userId) {
-        const registration = {
-          registrationId: claim.registration_id,
-          meterId: id,
-          submittedAt: new Date().toISOString(),
-        };
-
-        // the dashboard reads this, even when saving to the phone fails
-        queryClient.setQueryData(meterRegistrationQueryKey(userId), registration);
-
-        try {
-          await saveMeterRegistration(userId, registration);
-        } catch {
-          // the claim was sent, so the user must not be asked to send it again
-        }
-      }
+      await claimMeter(id);
+      await queryClient.invalidateQueries({ queryKey: myRegistrationQueryKey(userId) });
 
       // approval takes a while; the dashboard shows its progress
       await finishSignUp();
