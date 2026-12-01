@@ -18,6 +18,13 @@ export function meterRegistrationQueryKey(userId: string | undefined) {
   return ['meter-registration', userId] as const;
 }
 
+export function meterStatusQueryKey(
+  userId: string | undefined,
+  registrationId: string | undefined,
+) {
+  return ['dashboard', userId, 'meter-status', registrationId] as const;
+}
+
 export async function saveMeterRegistration(
   userId: string,
   registration: MeterRegistration,
