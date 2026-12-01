@@ -43,11 +43,6 @@ export const meterCardContent = {
     title: 'Waiting for DEWA approval',
     message: 'This can take a few minutes. The status updates here.',
   },
-  delayed: {
-    title: 'Approval is taking too long',
-    message: 'You can send your meter ID again.',
-    action: 'Send again',
-  },
   approved: {
     title: 'Meter approved',
     message: 'Setting up your meter. If this does not change in a few minutes, contact support.',

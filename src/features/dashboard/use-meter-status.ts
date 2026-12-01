@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { getRegistrationStatus } from '@/features/auth/meter-api';
-import { getMeterRegistration, meterRegistrationQueryKey } from '@/features/auth/meter-storage';
+import { getMyRegistration, myRegistrationQueryKey } from '@/features/auth/meter-api';
 import { useAppStore } from '@/store/app-store';
 
 import { listHouses } from './api';
@@ -30,39 +29,26 @@ export function useMeterStatus() {
   const hasNoHouse = houses.isSuccess && houses.data.houses.length === 0;
 
   const registration = useQuery({
-    queryKey: meterRegistrationQueryKey(userId),
-    queryFn: () => getMeterRegistration(userId!),
+    queryKey: myRegistrationQueryKey(userId),
+    queryFn: getMyRegistration,
     enabled: Boolean(userId),
-    refetchOnMount: true,
-  });
-
-  const registrationId = registration.data?.registrationId;
-
-  const meterStatus = useQuery({
-    queryKey: ['dashboard', userId, 'meter-status', registrationId],
-    queryFn: () => getRegistrationStatus(registrationId!),
-    enabled: hasNoHouse && Boolean(registrationId),
     // a failed check is repeated by the interval or by a refresh
     retry: false,
     staleTime: 0,
     refetchOnMount: true,
     // only a pending request can still change
     refetchInterval: (query) =>
-      query.state.data?.approval_status === 'DEWA_APPROVAL_PENDING' ? METER_REFRESH_MS : false,
+      hasNoHouse && query.state.data?.approval_status === 'DEWA_APPROVAL_PENDING'
+        ? METER_REFRESH_MS
+        : false,
   });
 
   const meterCard = hasNoHouse
-    ? getMeterCard({
-        registration: registration.data,
-        status: meterStatus.data?.approval_status,
-        statusFailed: meterStatus.isError,
-        // reading the update time re-renders after every check, so a long wait gets noticed
-        now: meterStatus.dataUpdatedAt ? new Date(meterStatus.dataUpdatedAt) : undefined,
-      })
+    ? getMeterCard({ registration: registration.data, failed: registration.isError })
     : undefined;
 
   const refreshMeterStatus = async () => {
-    if (hasNoHouse && registrationId) await meterStatus.refetch();
+    if (hasNoHouse) await registration.refetch();
   };
 
   return { houses, meterCard, refreshMeterStatus };
