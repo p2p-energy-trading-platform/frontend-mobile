@@ -1,4 +1,4 @@
-import { KYC_ALLOWED_MIME_TYPES, KYC_MAX_FILE_SIZE_MB, METER_ID_PATTERN } from './constants';
+import { KYC_ALLOWED_MIME_TYPES, KYC_MAX_FILE_SIZE_MB, METER_ID_MAX_LENGTH } from './constants';
 import type {
   KycErrors,
   KycValues,
@@ -221,11 +221,13 @@ export function getKycErrors({ fullName, nic, dateOfBirth, documents }: KycValue
   return errors;
 }
 
-/** The simulator matches meter IDs exactly, so they are always sent in lower case. */
+/** Like the web app, only the spaces around the ID are removed. */
 export function normalizeMeterId(value: string) {
-  return value.replace(/\s/g, '').toLowerCase();
+  return value.trim();
 }
 
 export function isValidMeterId(value: string) {
-  return METER_ID_PATTERN.test(value);
+  const { length } = normalizeMeterId(value);
+
+  return length >= 1 && length <= METER_ID_MAX_LENGTH;
 }
