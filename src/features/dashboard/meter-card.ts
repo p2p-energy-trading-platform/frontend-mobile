@@ -1,7 +1,8 @@
 import type { ApprovalStatus } from '@/features/auth/meter-api';
 import type { MeterRegistration } from '@/features/auth/meter-storage';
 
-import { meterCardContent } from './constants';
+import type { House } from './api';
+import { meterCardContent, meterSummaryContent } from './constants';
 
 /** The IoT service stops asking DEWA after 10 minutes; one extra minute covers delays. */
 const PENDING_LIMIT_MS = 11 * 60_000;
@@ -9,8 +10,10 @@ const PENDING_LIMIT_MS = 11 * 60_000;
 export type MeterCardState = {
   title: string;
   message: string;
-  /** Opens the smart meter screen. No button when empty. */
+  /** Defines which flow the card action opens. */
   action?: string;
+  actionType?: 'connect' | 'reverify';
+  changeMeterLabel?: string;
 };
 
 type MeterCardInput = {
@@ -18,6 +21,7 @@ type MeterCardInput = {
   registration: MeterRegistration | null | undefined;
   status?: ApprovalStatus;
   statusFailed: boolean;
+  housesFailed?: boolean;
   now?: Date;
 };
 
@@ -26,11 +30,12 @@ export function getMeterCard({
   registration,
   status,
   statusFailed,
+  housesFailed = false,
   now = new Date(),
 }: MeterCardInput): MeterCardState | undefined {
   if (registration === undefined) return undefined;
 
-  if (registration === null) return meterCardContent.none;
+  if (registration === null) return housesFailed ? meterCardContent.unknown : meterCardContent.none;
 
   const { meterId, submittedAt } = registration;
   const withId = (card: MeterCardState) => ({ ...card, message: `${meterId}\n${card.message}` });
@@ -44,7 +49,7 @@ export function getMeterCard({
       );
 
     case 'APPROVED':
-      return withId(meterCardContent.approved);
+      return withId(housesFailed ? meterCardContent.approvedUnknown : meterCardContent.approved);
 
     case 'REJECTED':
       return withId(meterCardContent.rejected);
@@ -55,4 +60,17 @@ export function getMeterCard({
     default:
       return withId(statusFailed ? meterCardContent.unavailable : meterCardContent.checking);
   }
+}
+
+export function getMeterSummary(
+  house: Pick<House, 'meterStatus'> | undefined,
+  card: MeterCardState | undefined,
+) {
+  if (house) {
+    return house.meterStatus === 'online'
+      ? meterSummaryContent.online
+      : meterSummaryContent.offline;
+  }
+
+  return card?.title ?? meterSummaryContent.loading;
 }
