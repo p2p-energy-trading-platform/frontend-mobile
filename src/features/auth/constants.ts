@@ -94,33 +94,23 @@ export const KYC_DOCUMENTS = [
   { key: 'nic', title: 'NIC ID', description: 'Name and ID number visible' },
 ] as const;
 
+/** The format the IoT simulator uses. Change it if real meter IDs look different. */
+export const METER_ID_PATTERN = /^meter-grid\d{2}-house\d{4}$/;
+
 export const smartMeterContent = {
   title: 'Connect your smart meter',
   subtitle:
-    'Link your DEWA meter for real-time generation and usage data. You can also do this later in Settings.',
-  meterTypeLabel: 'Meter type',
-  serialLabel: 'Meter serial number',
-  serialPlaceholder: 'e.g. DEWA-2024-XXXXXXXX',
-  serialHint: 'Found on the front of your meter or in your DEWA account.',
-  zoneLabel: 'Grid zone',
-  zonePlaceholder: 'Select your zone',
-  testTitle: 'Connection test',
-  testDescription: 'Check your meter is reachable',
-  testAction: 'Test',
-  testNotice: 'Meter connection tests will be available when meter services are connected.',
-  submit: 'Save and enter GridX',
-  skip: 'Skip for now, connect meter later in Settings',
+    'Link your DEWA meter for real-time generation and usage data. You can also do this later from Home.',
+  meterIdLabel: 'Smart meter ID',
+  meterIdPlaceholder: 'meter-grid01-house0001',
+  meterIdHint: 'Check every character. DEWA has to approve this ID.',
+  meterIdError: 'Use the format meter-grid01-house0001',
+  confirmTitle: 'Check your meter ID',
+  confirmWarning: 'If a wrong ID is approved, you may not be able to connect another meter.',
+  confirmCancel: 'Edit',
+  confirmSend: 'Send request',
+  alreadyLinked: 'This meter is already linked to another account.',
+  submit: 'Send for approval',
+  submitting: 'Sending…',
+  skip: 'Skip for now, connect your meter later from Home',
 };
-
-export const METER_TYPES = [
-  { value: 'advanced', title: 'DEWA Advanced', description: 'Smart AMI meter', icon: 'speed' },
-  { value: 'standard', title: 'DEWA Standard', description: 'Older digital meter', icon: 'plug' },
-] as const;
-
-// TODO(api): load the grid zones from the backend once the endpoint exists.
-export const GRID_ZONE_OPTIONS = [
-  { label: 'Zone A', value: 'A' },
-  { label: 'Zone B', value: 'B' },
-  { label: 'Zone C', value: 'C' },
-  { label: 'Zone D', value: 'D' },
-] as const;

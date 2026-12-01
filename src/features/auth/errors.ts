@@ -1,6 +1,7 @@
 import { ApiError } from '@/lib/api-client';
 
-export type AuthAction = 'signIn' | 'register' | 'verifyEmail' | 'resendOtp' | 'submitKyc';
+export type AuthAction =
+  'signIn' | 'register' | 'verifyEmail' | 'resendOtp' | 'submitKyc' | 'claimMeter';
 
 /** Turns an API failure into a message the user can act on. */
 export function getAuthErrorMessage(error: unknown, action: AuthAction): string {
@@ -22,6 +23,9 @@ export function getAuthErrorMessage(error: unknown, action: AuthAction): string 
     case 'CONFLICT':
       if (action === 'register') {
         return 'An account with this email already exists. Try signing in instead.';
+      }
+      if (action === 'claimMeter') {
+        return 'Your account already has a smart meter.';
       }
 
       return action === 'submitKyc'

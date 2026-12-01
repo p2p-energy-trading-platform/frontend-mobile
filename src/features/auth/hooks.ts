@@ -1,5 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Alert } from 'react-native';
 
 import { login, register, resendOtp, verifyEmail } from './api';
 import {
@@ -7,16 +9,20 @@ import {
   RESEND_COOLDOWN_SECONDS,
   kycContent,
   verifyEmailContent,
+  smartMeterContent,
 } from './constants';
+
 import { getAuthErrorMessage } from './errors';
 import { extractKycNicOcr, KycUploadError, submitKycWithDocument, uploadKycFile } from './kyc-api';
+
+import { claimMeter, myRegistrationQueryKey, validateMeter } from './meter-api';
+
 import { pickDocument } from './pick-document';
 import { beginSession, beginSignUp, markEmailVerified, restoreSession } from './session';
 import type {
   KycDocumentKey,
   KycDocuments,
   KycErrors,
-  MeterType,
   PickedDocument,
   SignUpErrors,
 } from './types';
@@ -29,7 +35,8 @@ import {
   getSignInErrors,
   getSignUpErrors,
   isValidOtp,
-  getSmartMeterErrors,
+  isValidMeterId,
+  normalizeMeterId,
   toIsoDate,
 } from './utils';
 import { ApiError } from '@/lib/api-client';
@@ -498,25 +505,30 @@ export function useKyc() {
   };
 }
 
-/** Smart meter form state and submit (step 4 of 4). Ends the sign-up flow. */
+/** Smart meter claim (step 4 of 4). Ends the sign-up flow. */
 export function useSmartMeter() {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
-  const [meterType, setMeterType] = useState<MeterType>('advanced');
-  const [serial, setSerialValue] = useState('');
-  const [zone, setZone] = useState('');
-  const [serialTouched, setSerialTouched] = useState(false);
+  const [meterId, setMeterIdValue] = useState('');
+  const [meterIdTouched, setMeterIdTouched] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [entering, setEntering] = useState(false);
+  const [formError, setFormError] = useState<string>();
 
+  const submittingRef = useRef(false);
   const enteringRef = useRef(false);
 
-  const allErrors = getSmartMeterErrors({ serial, zone });
+  // the submit button stays disabled until the format is right
+  const canSubmit = isValidMeterId(meterId);
 
-  // the serial shows its error after it was left once
-  const serialError = serialTouched ? allErrors.serial : undefined;
+  // the field shows its error after it was left once
+  const meterIdError = meterIdTouched && !canSubmit ? smartMeterContent.meterIdError : undefined;
 
-  // the submit button stays disabled until everything is valid
-  const canSubmit = Object.keys(allErrors).length === 0;
+  const setMeterId = (value: string) => {
+    setMeterIdValue(normalizeMeterId(value));
+    setFormError(undefined);
+  };
 
   const finishSignUp = async () => {
     if (enteringRef.current) return;
@@ -543,26 +555,68 @@ export function useSmartMeter() {
   };
 
   const enterApp = () => {
+    // do not leave while a claim is on its way
+    if (submittingRef.current) return;
+
     void finishSignUp();
   };
 
-  const submit = () => {
-    if (!canSubmit) return;
+  const sendClaim = async (id: string) => {
+    if (submittingRef.current) return;
 
-    // TODO(api): call POST /api/v1/meters with { type, serial, zone } before entering the app.
-    enterApp();
+    submittingRef.current = true;
+    setSubmitting(true);
+    setFormError(undefined);
+
+    try {
+      const userId = useAppStore.getState().user?.userId;
+      const association = await validateMeter(id);
+
+      if (association.is_registered) {
+        if (association.primary_user_id !== userId) {
+          setFormError(smartMeterContent.alreadyLinked);
+          return;
+        }
+
+        // this account already owns the meter
+        await finishSignUp();
+        return;
+      }
+
+      await claimMeter(id);
+      await queryClient.invalidateQueries({ queryKey: myRegistrationQueryKey(userId) });
+
+      // approval takes a while; the dashboard shows its progress
+      await finishSignUp();
+    } catch (error) {
+      setFormError(getAuthErrorMessage(error, 'claimMeter'));
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  const submit = () => {
+    if (!canSubmit || submittingRef.current || enteringRef.current) return;
+
+    Alert.alert(
+      smartMeterContent.confirmTitle,
+      `${meterId}\n\n${smartMeterContent.confirmWarning}`,
+      [
+        { text: smartMeterContent.confirmCancel, style: 'cancel' },
+        { text: smartMeterContent.confirmSend, onPress: () => void sendClaim(meterId) },
+      ],
+    );
   };
 
   return {
-    meterType,
-    setMeterType,
-    serial,
-    setSerial: (value: string) => setSerialValue(value.toUpperCase()),
-    touchSerial: () => setSerialTouched(true),
-    serialError,
-    zone,
-    setZone,
+    meterId,
+    setMeterId,
+    touchMeterId: () => setMeterIdTouched(true),
+    meterIdError,
+    formError,
     canSubmit,
+    submitting,
     entering,
     submit,
     skip: enterApp,
