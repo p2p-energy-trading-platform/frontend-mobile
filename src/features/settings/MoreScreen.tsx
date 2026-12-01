@@ -3,6 +3,9 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { useSignOut } from '@/features/auth/use-sign-out';
+import { getMeterSummary } from '@/features/dashboard/meter-card';
+import { useMeterStatus } from '@/features/dashboard/use-meter-status';
+
 import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
 import { Icon, type IconName } from '@/shared/components/ui/Icon';
@@ -86,6 +89,8 @@ export default function MoreScreen() {
   const { theme, colorScheme } = useTheme();
   const router = useRouter();
   const signOut = useSignOut();
+  const meter = useMeterStatus({ poll: false });
+
   const canSubmitKyc = useAppStore((state) => canAccessKyc(state.user));
   const [signingOut, setSigningOut] = useState(false);
 
@@ -128,6 +133,21 @@ export default function MoreScreen() {
       onPress: () =>
         canSubmitKyc ? router.push('/kyc') : showComingSoon('Identity & verification'),
     },
+
+    {
+      title: 'Smart meter',
+      subtitle: getMeterSummary(meter.house, meter.meterCard),
+      icon: 'sensors',
+      // a connected account cannot add another meter, so the form is not opened for it
+      onPress: () =>
+        meter.house
+          ? Alert.alert(
+              'Smart meter',
+              `${getMeterSummary(meter.house, undefined)}\n${meter.house.houseId}`,
+            )
+          : router.push('/smart-meter'),
+    },
+
     {
       title: 'Security & privacy',
       subtitle: 'Password, devices and 2FA',
