@@ -14,6 +14,13 @@ export type MeterClaimResponse = {
   message: string;
 };
 
+export type MyRegistrationResponse = {
+  has_meter: boolean;
+  registration_id?: string;
+  meter_id?: string;
+  approval_status?: ApprovalStatus;
+};
+
 export type RegistrationStatusResponse = {
   registration_id: string;
   meter_id: string;
@@ -40,4 +47,12 @@ export function getRegistrationStatus(registrationId: string) {
   return apiRequest<RegistrationStatusResponse>(
     `/api/v1/registration/status/${encodeURIComponent(registrationId)}`,
   );
+}
+
+export function myRegistrationQueryKey(userId: string | undefined) {
+  return ['meter-registration', userId] as const;
+}
+
+export function getMyRegistration() {
+  return apiRequest<MyRegistrationResponse>('/api/v1/registration/me');
 }
