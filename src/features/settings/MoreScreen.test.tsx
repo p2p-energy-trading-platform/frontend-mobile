@@ -2,18 +2,51 @@ import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { endSession } from '@/features/auth/session';
+import { listHouses } from '@/features/dashboard/api';
 import { useAppStore } from '@/store/app-store';
 import { fireEvent, renderWithProviders, screen, waitFor } from '@/test/render';
 
 import MoreScreen from './MoreScreen';
 
 jest.mock('@/features/auth/session', () => ({ endSession: jest.fn() }));
+jest.mock('@/features/dashboard/api', () => ({ listHouses: jest.fn() }));
 
 describe('MoreScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useAppStore.getState().reset();
     useAppStore.getState().setUser({ userId: 'user-1', email: 'name@example.com' });
+    jest.mocked(listHouses).mockResolvedValue({ houses: [] });
+  });
+
+  // stops the meter queries before the store is reset
+  afterEach(async () => {
+    await screen.unmount();
+  });
+
+  it('shows the meter status and opens the smart meter screen', async () => {
+    await renderWithProviders(<MoreScreen />);
+
+    expect(await screen.findByText('No smart meter connected')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Smart meter' }));
+
+    expect(router.push).toHaveBeenCalledWith('/smart-meter');
+  });
+
+  it('shows a connected meter without opening the form again', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.mocked(listHouses).mockResolvedValue({
+      houses: [
+        { houseId: 'house-1', grid: { gridId: 'g', displayName: 'Grid' }, meterStatus: 'online' },
+      ],
+    });
+    await renderWithProviders(<MoreScreen />);
+
+    expect(await screen.findByText('Connected · meter online')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Smart meter' }));
+
+    expect(alert).toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalledWith('/smart-meter');
   });
 
   it('shows the account menu', async () => {
