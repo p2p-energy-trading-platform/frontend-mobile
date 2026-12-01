@@ -15,8 +15,8 @@ import {
 import { getAuthErrorMessage } from './errors';
 import { extractKycNicOcr, KycUploadError, submitKycWithDocument, uploadKycFile } from './kyc-api';
 
-import { claimMeter, validateMeter } from './meter-api';
-import { meterRegistrationQueryKey, saveMeterRegistration } from './meter-storage';
+import { submitMeter } from './meter-registration';
+import { meterRegistrationQueryKey, meterStatusQueryKey } from './meter-storage';
 
 import { pickDocument } from './pick-document';
 import { beginSession, beginSignUp, markEmailVerified, restoreSession } from './session';
@@ -520,14 +520,14 @@ export function useSmartMeter() {
   const submittingRef = useRef(false);
   const enteringRef = useRef(false);
 
-  // the submit button stays disabled until the format is right
+  // the submit button stays disabled until an ID is entered
   const canSubmit = isValidMeterId(meterId);
 
   // the field shows its error after it was left once
   const meterIdError = meterIdTouched && !canSubmit ? smartMeterContent.meterIdError : undefined;
 
   const setMeterId = (value: string) => {
-    setMeterIdValue(normalizeMeterId(value));
+    setMeterIdValue(value);
     setFormError(undefined);
   };
 
@@ -571,36 +571,21 @@ export function useSmartMeter() {
 
     try {
       const userId = useAppStore.getState().user?.userId;
-      const association = await validateMeter(id);
+      const result = await submitMeter(userId, id);
 
-      if (association.is_registered) {
-        if (association.primary_user_id !== userId) {
-          setFormError(smartMeterContent.alreadyLinked);
-          return;
-        }
-
-        // this account already owns the meter
-        await finishSignUp();
+      if (result.outcome === 'linkedElsewhere') {
+        setFormError(smartMeterContent.alreadyLinked);
         return;
       }
 
-      const claim = await claimMeter(id);
+      if (result.outcome === 'sent' && userId) {
+        const { registration } = result;
 
-      if (userId) {
-        const registration = {
-          registrationId: claim.registration_id,
-          meterId: id,
-          submittedAt: new Date().toISOString(),
-        };
-
-        // the dashboard reads this, even when saving to the phone fails
         queryClient.setQueryData(meterRegistrationQueryKey(userId), registration);
-
-        try {
-          await saveMeterRegistration(userId, registration);
-        } catch {
-          // the claim was sent, so the user must not be asked to send it again
-        }
+        // a re-verified request keeps its id, so the old status must not stay on screen
+        void queryClient.resetQueries({
+          queryKey: meterStatusQueryKey(userId, registration.registrationId),
+        });
       }
 
       // approval takes a while; the dashboard shows its progress
@@ -612,18 +597,15 @@ export function useSmartMeter() {
       setSubmitting(false);
     }
   };
-
   const submit = () => {
     if (!canSubmit || submittingRef.current || enteringRef.current) return;
 
-    Alert.alert(
-      smartMeterContent.confirmTitle,
-      `${meterId}\n\n${smartMeterContent.confirmWarning}`,
-      [
-        { text: smartMeterContent.confirmCancel, style: 'cancel' },
-        { text: smartMeterContent.confirmSend, onPress: () => void sendClaim(meterId) },
-      ],
-    );
+    const id = normalizeMeterId(meterId);
+
+    Alert.alert(smartMeterContent.confirmTitle, `${id}\n\n${smartMeterContent.confirmWarning}`, [
+      { text: smartMeterContent.confirmCancel, style: 'cancel' },
+      { text: smartMeterContent.confirmSend, onPress: () => void sendClaim(id) },
+    ]);
   };
 
   return {
