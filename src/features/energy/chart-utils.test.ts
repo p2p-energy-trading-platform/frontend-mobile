@@ -40,7 +40,15 @@ describe('confidenceBandPath', () => {
   });
 
   it('returns an empty path for mismatched series', () => {
-    expect(confidenceBandPath([{ x: 0, y: 0 }, { x: 10, y: 10 }], [{ x: 0, y: 1 }])).toBe('');
+    expect(
+      confidenceBandPath(
+        [
+          { x: 0, y: 0 },
+          { x: 10, y: 10 },
+        ],
+        [{ x: 0, y: 1 }],
+      ),
+    ).toBe('');
   });
 });
 

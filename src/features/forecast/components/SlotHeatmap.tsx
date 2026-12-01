@@ -69,10 +69,7 @@ export function SlotHeatmap({ onSlotPress }: { onSlotPress: (slot: ForecastSlot)
         >
           {categoryMeta.map((item) => (
             <View key={item.key} className="flex-row items-center gap-1.5">
-              <View
-                className="h-2.5 w-2.5 rounded-sm"
-                style={{ backgroundColor: item.color }}
-              />
+              <View className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: item.color }} />
               <AppText className="font-body text-[10px]" tone="textSecondary">
                 {item.label}
               </AppText>
