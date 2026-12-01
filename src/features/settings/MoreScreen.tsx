@@ -110,7 +110,7 @@ export default function MoreScreen() {
       title: 'Forecast',
       subtitle: '24-hour energy price outlook',
       icon: 'cloud-sun',
-      onPress: () => router.push('/forecast' as never),
+      onPress: () => router.push('/forecast'),
     },
     {
       title: 'Transaction history',

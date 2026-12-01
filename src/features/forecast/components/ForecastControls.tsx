@@ -24,7 +24,7 @@ export function ForecastControls(props: ForecastControlsProps) {
     <View className="gap-3">
       <View className="flex-row flex-wrap gap-2">
         <View className="min-w-[48%] flex-1 gap-1">
-          <AppText className="ml-1 text-[10px] font-medium" tone="textSecondary">
+          <AppText className="font-body-medium ml-1 text-[10px]" tone="textSecondary">
             Property
           </AppText>
           <FilterDropdown
@@ -36,7 +36,7 @@ export function ForecastControls(props: ForecastControlsProps) {
           />
         </View>
         <View className="min-w-[48%] flex-1 gap-1">
-          <AppText className="ml-1 text-[10px] font-medium" tone="textSecondary">
+          <AppText className="font-body-medium ml-1 text-[10px]" tone="textSecondary">
             Grid zone
           </AppText>
           <FilterDropdown
@@ -48,7 +48,7 @@ export function ForecastControls(props: ForecastControlsProps) {
           />
         </View>
         <View className="min-w-[48%] flex-1 gap-1">
-          <AppText className="ml-1 text-[10px] font-medium" tone="textSecondary">
+          <AppText className="font-body-medium ml-1 text-[10px]" tone="textSecondary">
             Forecast issued
           </AppText>
           <FilterDropdown
@@ -65,8 +65,8 @@ export function ForecastControls(props: ForecastControlsProps) {
         style={{ backgroundColor: theme.surface, borderColor: theme.border }}
       >
         <View className="gap-0.5">
-          <AppText className="text-xs font-semibold">Observed overlay</AppText>
-          <AppText className="text-[10px]" tone="textSecondary">
+          <AppText className="font-body-semibold text-xs">Observed overlay</AppText>
+          <AppText className="font-body text-[10px]" tone="textSecondary">
             Compare actual prices with the forecast
           </AppText>
         </View>

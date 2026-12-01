@@ -51,8 +51,12 @@ export const issuedOptions: readonly Option<string>[] = [
   { label: 'Today · 05:00 GST', value: 'today-0500' },
 ];
 
-export const bestBuy = { time: '12:00–12:30', price: 0.294 };
-export const bestSell = { time: '19:30–20:00', price: 0.432 };
+export const forecastCategoryColors = {
+  cheap: '#15803D',
+  mid: '#A16207',
+  high: '#C2410C',
+  peak: '#B91C1C',
+} as const;
 
 export const priceDrivers = [
   {
@@ -78,28 +82,5 @@ export const priceDrivers = [
     value: 'Normal',
     detail: 'No active constraints are expected for this zone.',
     icon: 'bolt',
-  },
-] as const;
-
-export const forecastInsights = [
-  {
-    title: 'Midday is the best time to buy',
-    detail: 'Prices dip to AED 0.294/kWh around 12:00 GST.',
-    icon: 'south-west',
-  },
-  {
-    title: 'Evening peak supports selling',
-    detail: 'The highest prices are forecast between 19:30 and 20:00.',
-    icon: 'north-east',
-  },
-  {
-    title: 'Solar is easing daytime prices',
-    detail: 'Strong generation keeps the midday price band lower.',
-    icon: 'sun',
-  },
-  {
-    title: 'Confidence is strongest overnight',
-    detail: 'Forecast uncertainty is lowest before the morning ramp.',
-    icon: 'shield-check',
   },
 ] as const;

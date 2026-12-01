@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import {
   confidenceBandPath,
+  getPriceSummary,
   seriesPoints,
   smoothPath,
   type Point,
@@ -35,6 +36,7 @@ export function ForecastChart({ observed }: { observed: boolean }) {
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
   const forecastPoints = seriesPoints(forecastPrices, width, PLOT_HEIGHT, MIN_PRICE, MAX_PRICE);
+  const summary = getPriceSummary(forecastPrices);
   const lowerPoints = seriesPoints(lowerConfidencePrices, width, PLOT_HEIGHT, MIN_PRICE, MAX_PRICE);
   const upperPoints = seriesPoints(upperConfidencePrices, width, PLOT_HEIGHT, MIN_PRICE, MAX_PRICE);
   const observedPoints: Point[] = observedPrices.map((price, index) => ({
@@ -49,13 +51,13 @@ export function ForecastChart({ observed }: { observed: boolean }) {
       <View className="gap-3">
         <View className="flex-row items-start justify-between">
           <View className="gap-0.5">
-            <AppText className="text-sm font-semibold">Forecast price</AppText>
-            <AppText className="text-[11px]" tone="textSecondary">
+            <AppText className="font-body-semibold text-sm">Forecast price</AppText>
+            <AppText className="font-body text-[11px]" tone="textSecondary">
               AED/kWh · 00:00–23:30 GST
             </AppText>
           </View>
           <AppText
-            className="rounded-full px-2.5 py-1 text-[10px] font-medium"
+            className="font-body-medium rounded-full px-2.5 py-1 text-[10px]"
             style={{ color: theme.textSecondary, backgroundColor: theme.surfaceSecondary }}
           >
             30-minute slots
@@ -65,7 +67,7 @@ export function ForecastChart({ observed }: { observed: boolean }) {
         <View className="flex-row gap-2">
           <View className="h-[198px] justify-between py-1">
             {yTicks.map((tick) => (
-              <AppText key={tick} className="font-mono text-[9px]" tone="textTertiary">
+              <AppText key={tick} className="font-body font-mono text-[9px]" tone="textTertiary">
                 {tick.toFixed(2)}
               </AppText>
             ))}
@@ -118,8 +120,8 @@ export function ForecastChart({ observed }: { observed: boolean }) {
                     Now · 08:30
                   </SvgText>
                   {[
-                    { index: 24, label: 'Buy' },
-                    { index: 39, label: 'Sell' },
+                    { index: summary.low.index, label: 'Buy' },
+                    { index: summary.high.index, label: 'Sell' },
                   ].map((marker) => {
                     const point = forecastPoints[marker.index];
                     if (!point) return null;
@@ -130,7 +132,7 @@ export function ForecastChart({ observed }: { observed: boolean }) {
                         cy={point.y}
                         r={4.5}
                         fill={theme.surface}
-                        stroke={marker.label === 'Buy' ? theme.chart[1] : theme.chart[3]}
+                        stroke={marker.label === 'Buy' ? theme.chart[0] : theme.feedback.error.icon}
                         strokeWidth={2.5}
                       />
                     );
@@ -140,7 +142,7 @@ export function ForecastChart({ observed }: { observed: boolean }) {
             </View>
             <View className="mt-1 flex-row justify-between">
               {['00:00', '06:00', '12:00', '18:00', '23:30'].map((label) => (
-                <AppText key={label} className="font-mono text-[9px]" tone="textTertiary">
+                <AppText key={label} className="font-body font-mono text-[9px]" tone="textTertiary">
                   {label}
                 </AppText>
               ))}
@@ -155,8 +157,8 @@ export function ForecastChart({ observed }: { observed: boolean }) {
           <Legend color={forecastColor} label="Forecast" />
           {observed ? <Legend color={observedColor} label="Observed" dashed /> : null}
           <Legend color={bandColor} label="Confidence band" band />
-          <Legend color={theme.chart[1]} label="Buy window" marker />
-          <Legend color={theme.chart[3]} label="Sell window" marker />
+          <Legend color={theme.chart[0]} label="Buy window" marker />
+          <Legend color={theme.feedback.error.icon} label="Sell window" marker />
         </View>
       </View>
     </Card>
@@ -193,7 +195,7 @@ function Legend({
           opacity: band ? 0.45 : 1,
         }}
       />
-      <AppText className="text-[10px]" tone="textSecondary">
+      <AppText className="font-body text-[10px]" tone="textSecondary">
         {label}
       </AppText>
     </View>

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 
 import { formatHalfHour } from '@/features/energy/chart-utils';
 import { AppText } from '@/shared/components/ui/AppText';
+import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { AppShell } from '@/shared/components/ui/layout/AppShell';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 
@@ -38,13 +39,8 @@ export default function ForecastScreen() {
         contentContainerClassName="gap-3 px-4 pb-8 pt-4"
       >
         <View className="gap-1">
-          <AppText accessibilityRole="header" className="text-xl font-bold">
-            {forecastHeader.title}
-          </AppText>
-          <AppText className="text-[11px]" tone="textSecondary">
-            {forecastHeader.subtitle}
-          </AppText>
-          <AppText className="text-[10px]" style={{ color: theme.textTertiary }}>
+          <PageHeader title={forecastHeader.title} subtitle={forecastHeader.subtitle} />
+          <AppText className="font-body text-[10px]" style={{ color: theme.textTertiary }}>
             {forecastHeader.updated}
           </AppText>
         </View>
@@ -70,7 +66,7 @@ export default function ForecastScreen() {
           className="rounded-xl border px-3.5 py-3"
           style={{ backgroundColor: theme.surfaceAlt, borderColor: theme.border }}
         >
-          <AppText className="text-[10px] leading-4" tone="textTertiary">
+          <AppText className="font-body text-[10px] leading-4" tone="textTertiary">
             Forecasts are estimates based on current market, weather, and grid data. Actual prices
             may differ. This screen is for information only and is not a guarantee of future prices.
           </AppText>

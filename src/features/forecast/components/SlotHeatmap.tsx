@@ -4,14 +4,14 @@ import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 
-import { forecastSlots } from '../constants';
+import { forecastCategoryColors, forecastSlots } from '../constants';
 import type { ForecastSlot } from '../types';
 
 const categoryMeta = [
-  { key: 'cheap', label: 'Cheap', colorIndex: 0 },
-  { key: 'mid', label: 'Mid', colorIndex: 1 },
-  { key: 'high', label: 'High', colorIndex: 2 },
-  { key: 'peak', label: 'Peak', colorIndex: 3 },
+  { key: 'cheap', label: 'Cheap', color: forecastCategoryColors.cheap },
+  { key: 'mid', label: 'Mid', color: forecastCategoryColors.mid },
+  { key: 'high', label: 'High', color: forecastCategoryColors.high },
+  { key: 'peak', label: 'Peak', color: forecastCategoryColors.peak },
 ] as const;
 
 export function SlotHeatmap({ onSlotPress }: { onSlotPress: (slot: ForecastSlot) => void }) {
@@ -21,8 +21,8 @@ export function SlotHeatmap({ onSlotPress }: { onSlotPress: (slot: ForecastSlot)
     <Card>
       <View className="gap-3">
         <View className="gap-0.5">
-          <AppText className="text-sm font-semibold">Slot heatmap</AppText>
-          <AppText className="text-[11px]" tone="textSecondary">
+          <AppText className="font-body-semibold text-sm">Slot heatmap</AppText>
+          <AppText className="font-body text-[11px]" tone="textSecondary">
             48 half-hour prices · Tap a slot to trade
           </AppText>
         </View>
@@ -34,15 +34,12 @@ export function SlotHeatmap({ onSlotPress }: { onSlotPress: (slot: ForecastSlot)
 
             return (
               <View key={block} className="gap-1.5">
-                <AppText className="font-mono text-[9px] font-medium" tone="textTertiary">
+                <AppText className="font-body-medium font-mono text-[9px]" tone="textTertiary">
                   {startHour}:00–{endHour}:00
                 </AppText>
                 <View className="flex-row gap-1">
                   {blockSlots.map((slot) => {
-                    const color =
-                      theme.chart[
-                        categoryMeta.find((meta) => meta.key === slot.category)?.colorIndex ?? 1
-                      ];
+                    const color = forecastCategoryColors[slot.category];
                     return (
                       <Pressable
                         key={slot.time}
@@ -53,7 +50,7 @@ export function SlotHeatmap({ onSlotPress }: { onSlotPress: (slot: ForecastSlot)
                         style={{ backgroundColor: color }}
                       >
                         <AppText
-                          className="font-mono text-[8px] font-bold"
+                          className="font-body-bold font-mono text-[8px]"
                           style={{ color: theme.surface }}
                         >
                           {slot.price.toFixed(3)}
@@ -74,9 +71,9 @@ export function SlotHeatmap({ onSlotPress }: { onSlotPress: (slot: ForecastSlot)
             <View key={item.key} className="flex-row items-center gap-1.5">
               <View
                 className="h-2.5 w-2.5 rounded-sm"
-                style={{ backgroundColor: theme.chart[item.colorIndex] }}
+                style={{ backgroundColor: item.color }}
               />
-              <AppText className="text-[10px]" tone="textSecondary">
+              <AppText className="font-body text-[10px]" tone="textSecondary">
                 {item.label}
               </AppText>
             </View>

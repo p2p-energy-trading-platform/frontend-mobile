@@ -1,20 +1,21 @@
 import { View } from 'react-native';
 
+import { formatSlotWindow, getPriceSummary } from '@/features/energy/chart-utils';
 import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
 import { Icon, type IconName } from '@/shared/components/ui/Icon';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 
-import { bestBuy, bestSell } from '../constants';
-
-const dailyStats = [
-  { label: 'Daily low', value: '0.258', hint: '02:00 GST' },
-  { label: 'Daily high', value: '0.432', hint: '19:30 GST' },
-  { label: 'Daily average', value: '0.343', hint: 'AED/kWh' },
-];
+import { forecastPrices } from '../constants';
 
 export function ForecastStats() {
   const { theme } = useTheme();
+  const summary = getPriceSummary(forecastPrices);
+  const dailyStats = [
+    { label: 'Daily low', value: summary.low.value, hint: `${summary.low.time} GST` },
+    { label: 'Daily high', value: summary.high.value, hint: `${summary.high.time} GST` },
+    { label: 'Daily average', value: summary.average, hint: 'AED/kWh' },
+  ];
 
   return (
     <View className="gap-2.5">
@@ -22,13 +23,13 @@ export function ForecastStats() {
         {dailyStats.map((item) => (
           <Card key={item.label} compact style={{ flex: 1 }}>
             <View className="gap-1">
-              <AppText className="text-[10px]" tone="textSecondary">
+              <AppText className="font-body text-[10px]" tone="textSecondary">
                 {item.label}
               </AppText>
-              <AppText className="font-mono text-[15px] font-bold" tone="accent">
-                {item.value}
+              <AppText className="font-body-bold font-mono text-[15px]" tone="accent">
+                {item.value.toFixed(3)}
               </AppText>
-              <AppText className="text-[9px]" tone="textTertiary">
+              <AppText className="font-body text-[9px]" tone="textTertiary">
                 {item.hint}
               </AppText>
             </View>
@@ -38,17 +39,17 @@ export function ForecastStats() {
       <View className="flex-row gap-2">
         <WindowCard
           label="Best buy window"
-          time={bestBuy.time}
-          price={bestBuy.price}
+          time={formatSlotWindow(summary.low.index)}
+          price={summary.low.value}
           icon="south-west"
-          color={theme.chart[1]}
+          color={theme.chart[0]}
         />
         <WindowCard
           label="Best sell window"
-          time={bestSell.time}
-          price={bestSell.price}
+          time={formatSlotWindow(summary.high.index)}
+          price={summary.high.value}
           icon="north-east"
-          color={theme.chart[3]}
+          color={theme.feedback.error.icon}
         />
       </View>
     </View>
@@ -76,17 +77,17 @@ function WindowCard({
         <View className="flex-row items-center gap-1.5">
           <Icon name={icon} size={13} color={color} />
           <AppText
-            className="flex-1 text-[10px] font-medium"
+            className="font-body-medium flex-1 text-[10px]"
             tone="textSecondary"
             numberOfLines={1}
           >
             {label}
           </AppText>
         </View>
-        <AppText className="font-mono text-[16px] font-bold" style={{ color }}>
+        <AppText className="font-body-bold font-mono text-[16px]" style={{ color }}>
           {time}
         </AppText>
-        <AppText className="font-mono text-[10px] font-semibold" style={{ color: theme.text }}>
+        <AppText className="font-body-semibold font-mono text-[10px]" style={{ color: theme.text }}>
           AED {price.toFixed(3)}/kWh
         </AppText>
       </View>

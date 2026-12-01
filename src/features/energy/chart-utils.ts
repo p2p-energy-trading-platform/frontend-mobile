@@ -29,6 +29,35 @@ export function formatHalfHour(index: number) {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
+/** Summarize 30-minute prices, preserving the first slot when an extreme repeats. */
+export function getPriceSummary(values: number[]) {
+  if (values.length === 0) {
+    return {
+      low: { value: 0, index: 0, time: '00:00' },
+      high: { value: 0, index: 0, time: '00:00' },
+      average: 0,
+    };
+  }
+
+  const lowValue = Math.min(...values);
+  const highValue = Math.max(...values);
+  const lowIndex = values.indexOf(lowValue);
+  const highIndex = values.indexOf(highValue);
+
+  return {
+    low: { value: lowValue, index: lowIndex, time: formatHalfHour(lowIndex) },
+    high: { value: highValue, index: highIndex, time: formatHalfHour(highIndex) },
+    average: values.reduce((total, value) => total + value, 0) / values.length,
+  };
+}
+
+/** Return the 30-minute interval for a sampled price slot. */
+export function formatSlotWindow(index: number) {
+  const start = formatHalfHour(index);
+  const end = index >= 47 ? '00:00' : formatHalfHour(index + 1);
+  return `${start}–${end}`;
+}
+
 /** Smooth line through points (quadratic curves between midpoints). */
 export function smoothPath(points: Point[]) {
   if (points.length < 2) return '';
