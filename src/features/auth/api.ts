@@ -25,17 +25,11 @@ export type MeResponse = SessionUser & {
 };
 
 export type AccountProfileResponse = {
+  userId?: string;
   name?: string;
   email?: string;
-  legalName?: string;
-  dateOfBirth?: string;
-  nationality?: string;
-  mobile?: string;
-  phone?: string;
-  residentialAddress?: string;
-  address?: string;
-  emirate?: string;
-  avatarUrl?: string;
+  status?: string;
+  createdAt?: string;
 };
 
 export type EmailChangeResponse = {
@@ -95,6 +89,7 @@ export function changePassword(body: { currentPassword: string; newPassword: str
   return apiRequest<{ success?: boolean; message?: string }>('/api/v1/auth/change-password', {
     method: 'POST',
     body,
+    refreshOnUnauthorized: false,
   });
 }
 

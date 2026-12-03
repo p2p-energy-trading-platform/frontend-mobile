@@ -17,10 +17,3 @@ export type ReadinessProgress = {
   percent: number;
   next?: ReadinessItem;
 };
-
-export type ProfileDetail = {
-  label: string;
-  value: string;
-  locked?: boolean;
-  action?: 'Change' | 'Edit';
-};

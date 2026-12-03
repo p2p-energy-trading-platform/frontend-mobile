@@ -91,11 +91,7 @@ export default function MoreScreen() {
   const canSubmitKyc = canAccessKyc(user);
   const accountName = getAccountName(user);
   const initials = getAccountInitials(user?.name);
-  const emailVerified = Boolean(
-    user?.status &&
-    user.status.toUpperCase() !== 'PENDING' &&
-    user.status.toUpperCase() !== 'UNVERIFIED',
-  );
+  const emailVerified = user?.status?.toUpperCase() === 'ACTIVE';
   const [signingOut, setSigningOut] = useState(false);
 
   const openSettings = () => router.push('/settings');

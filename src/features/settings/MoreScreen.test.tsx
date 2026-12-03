@@ -29,6 +29,16 @@ describe('MoreScreen', () => {
     expect(screen.getByRole('button', { name: 'Log out' })).toBeOnTheScreen();
   });
 
+  it('only marks an ACTIVE account as verified', async () => {
+    useAppStore
+      .getState()
+      .setUser({ userId: 'user-1', email: 'name@example.com', status: 'SUSPENDED' });
+    await renderWithProviders(<MoreScreen />);
+
+    expect(screen.getByText('Email verification pending')).toBeOnTheScreen();
+    expect(screen.queryByText('Verified account')).toBeNull();
+  });
+
   it('signs the user out and goes back to the splash screen', async () => {
     jest.mocked(endSession).mockResolvedValue();
     await renderWithProviders(<MoreScreen />);

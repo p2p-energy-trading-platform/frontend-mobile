@@ -10,3 +10,16 @@ export function getAccountInitials(name: string | null | undefined): string {
   if (parts.length === 1) return parts[0]?.slice(0, 2).toUpperCase() ?? '';
   return `${parts[0]?.[0] ?? ''}${parts[parts.length - 1]?.[0] ?? ''}`.toUpperCase();
 }
+
+export function getMemberSince(createdAt: string | undefined): string | undefined {
+  if (!createdAt) return undefined;
+
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) return undefined;
+
+  return new Intl.DateTimeFormat('en', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}

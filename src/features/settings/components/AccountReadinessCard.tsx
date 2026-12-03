@@ -17,10 +17,10 @@ export function AccountReadinessCard({
   kycStatus?: string;
 }) {
   const { theme } = useTheme();
-  const emailVerified =
-    emailStatus.toUpperCase() !== 'PENDING' && emailStatus.toUpperCase() !== 'UNVERIFIED';
+  const emailVerified = emailStatus.toUpperCase() === 'ACTIVE';
   const kycApproved =
     kycStatus?.toUpperCase() === 'VERIFIED' || kycStatus?.toUpperCase() === 'APPROVED';
+  const kycSubmitted = Boolean(kycStatus?.trim());
   const items = readinessItems.map((item) => {
     if (item.title === 'Email') {
       return {
@@ -34,8 +34,12 @@ export function AccountReadinessCard({
     if (item.title === 'Identity / KYC') {
       return {
         ...item,
-        status: kycApproved ? 'Approved' : 'Pending',
-        hint: kycApproved ? 'Identity confirmed' : 'Verification is in progress',
+        status: kycApproved ? 'Approved' : kycSubmitted ? 'Pending' : 'Not submitted',
+        hint: kycApproved
+          ? 'Identity confirmed'
+          : kycSubmitted
+            ? 'Verification is in progress'
+            : 'Submit your identity documents to begin verification',
         tone: kycApproved ? ('success' as const) : ('warning' as const),
         done: kycApproved,
       };

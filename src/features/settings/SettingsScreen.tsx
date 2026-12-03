@@ -59,18 +59,10 @@ export default function SettingsScreen() {
             <ProfileCard
               displayName={account.name}
               initials={getAccountInitials(account.name)}
-              avatarUrl={account.avatarUrl}
+              createdAt={account.createdAt}
             />
             <DisplayNameCard displayName={account.name} onSave={updateName} />
-            <PersonalDetailsCard
-              email={account.email}
-              legalName={account.legalName}
-              dateOfBirth={account.dateOfBirth}
-              nationality={account.nationality}
-              mobile={account.mobile}
-              residentialAddress={account.residentialAddress}
-              emirate={account.emirate}
-            />
+            <PersonalDetailsCard email={account.email} />
             <PasswordChangeCard />
           </>
         ) : (

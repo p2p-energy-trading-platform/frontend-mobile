@@ -1,6 +1,12 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  isValidNewPassword,
+} from '@/features/auth/utils';
+import { useSignOut } from '@/features/auth/use-sign-out';
 import { AppText } from '@/shared/components/ui/AppText';
 import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
@@ -12,20 +18,22 @@ import { changePassword } from '@/features/auth/api';
 import { getAccountActionError } from '../utils';
 
 export function PasswordChangeCard() {
+  const signOut = useSignOut();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
 
   const submit = async () => {
     if (!currentPassword || !newPassword) {
       setError('Enter your current and new password.');
       return;
     }
-    if (newPassword.length < 8) {
-      setError('Your new password must be at least 8 characters.');
+    if (!isValidNewPassword(newPassword)) {
+      setError(
+        `Password must be ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters, with a letter and a number.`,
+      );
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -35,13 +43,14 @@ export function PasswordChangeCard() {
 
     setLoading(true);
     setError('');
-    setSuccess('');
     try {
       await changePassword({ currentPassword, newPassword });
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setSuccess('Your password was changed.');
+      Alert.alert('Password changed', 'Please sign in again.', [
+        { text: 'Sign in', onPress: () => void signOut() },
+      ]);
     } catch (submitError) {
       setError(getAccountActionError(submitError, 'password'));
     } finally {
@@ -73,6 +82,7 @@ export function PasswordChangeCard() {
           value={newPassword}
           onChangeText={setNewPassword}
           autoCapitalize="none"
+          maxLength={PASSWORD_MAX_LENGTH}
         />
         <Input
           accessibilityLabel="Confirm new password"
@@ -81,13 +91,9 @@ export function PasswordChangeCard() {
           value={confirmPassword}
           onChangeText={setConfirmPassword}
           autoCapitalize="none"
+          maxLength={PASSWORD_MAX_LENGTH}
         />
         <FieldMessage error={error} />
-        {success ? (
-          <AppText className="text-xs" tone="accent">
-            {success}
-          </AppText>
-        ) : null}
         <Button
           title={loading ? 'Updating…' : 'Update password'}
           variant="accent"

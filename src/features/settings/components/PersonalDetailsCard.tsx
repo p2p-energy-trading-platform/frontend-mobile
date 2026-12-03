@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { requestEmailChange } from '@/features/auth/api';
+import { isValidEmail } from '@/features/auth/utils';
 import { AppText } from '@/shared/components/ui/AppText';
 import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
 import { FieldMessage } from '@/shared/components/ui/FieldMessage';
-import { Icon } from '@/shared/components/ui/Icon';
 import { Input } from '@/shared/components/ui/Input';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 
@@ -14,23 +14,9 @@ import { getAccountActionError } from '../utils';
 
 type PersonalDetailsCardProps = {
   email: string;
-  legalName: string;
-  dateOfBirth: string;
-  nationality: string;
-  mobile: string;
-  residentialAddress: string;
-  emirate: string;
 };
 
-export function PersonalDetailsCard({
-  email,
-  legalName,
-  dateOfBirth,
-  nationality,
-  mobile,
-  residentialAddress,
-  emirate,
-}: PersonalDetailsCardProps) {
+export function PersonalDetailsCard({ email }: PersonalDetailsCardProps) {
   const { theme } = useTheme();
   const [changingEmail, setChangingEmail] = useState(false);
   const [newEmail, setNewEmail] = useState('');
@@ -38,19 +24,11 @@ export function PersonalDetailsCard({
   const [emailError, setEmailError] = useState('');
   const [emailSuccess, setEmailSuccess] = useState('');
 
-  const details = [
-    { label: 'Legal name', value: legalName, locked: true },
-    { label: 'Date of birth', value: dateOfBirth, locked: true },
-    { label: 'Nationality', value: nationality, locked: true },
-    { label: 'Email', value: email, action: 'Change' as const },
-    { label: 'Mobile', value: mobile, action: 'Change' as const },
-    { label: 'Residential address', value: residentialAddress, action: 'Edit' as const },
-    { label: 'Emirate', value: emirate },
-  ];
+  const details = email ? [{ label: 'Email', value: email, action: 'Change' as const }] : [];
 
   const submitEmailChange = async () => {
     const value = newEmail.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    if (!isValidEmail(value)) {
       setEmailError('Enter a valid email address.');
       return;
     }
@@ -65,7 +43,7 @@ export function PersonalDetailsCard({
     try {
       await requestEmailChange({ newEmail: value });
       setEmailSuccess(
-        `We sent a confirmation link to ${value}. Open it on this device to finish changing your email.`,
+        `We sent a confirmation link to ${value}. Follow the instructions in the email to finish changing your address.`,
       );
       setChangingEmail(false);
       setNewEmail('');
@@ -82,7 +60,7 @@ export function PersonalDetailsCard({
         <View className="gap-1">
           <AppText className="text-[15px] font-body-bold">Personal details</AppText>
           <AppText className="font-body text-xs" tone="textSecondary">
-            Your verified account information
+            Your account email address
           </AppText>
         </View>
         {details.map((item, index) => (
@@ -96,14 +74,6 @@ export function PersonalDetailsCard({
                   {item.label}
                 </AppText>
                 <AppText className="text-[13px] font-body-medium">{item.value}</AppText>
-                {item.locked ? (
-                  <View className="flex-row items-center gap-1">
-                    <Icon name="lock" size={11} color={theme.textTertiary} />
-                    <AppText className="font-body text-[10px]" tone="textTertiary">
-                      Locked after KYC approval
-                    </AppText>
-                  </View>
-                ) : null}
               </View>
               {item.action ? (
                 <Pressable

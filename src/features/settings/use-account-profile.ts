@@ -12,28 +12,16 @@ export type AccountDetails = {
   email: string;
   status: string;
   kycStatus?: SessionUser['kycStatus'];
-  legalName: string;
-  dateOfBirth: string;
-  nationality: string;
-  mobile: string;
-  residentialAddress: string;
-  emirate: string;
-  avatarUrl?: string;
+  createdAt?: string;
 };
 
 function toAccountDetails(me: MeResponse, profile: AccountProfileResponse): AccountDetails {
   return {
     name: profile.name?.trim() || me.name,
     email: me.email || profile.email || '',
-    status: me.status,
+    status: profile.status || me.status,
     ...(me.kycStatus ? { kycStatus: me.kycStatus } : {}),
-    legalName: profile.legalName || profile.name || me.name,
-    dateOfBirth: profile.dateOfBirth || '—',
-    nationality: profile.nationality || '—',
-    mobile: profile.mobile || profile.phone || '—',
-    residentialAddress: profile.residentialAddress || profile.address || '—',
-    emirate: profile.emirate || '—',
-    ...(profile.avatarUrl ? { avatarUrl: profile.avatarUrl } : {}),
+    ...(profile.createdAt ? { createdAt: profile.createdAt } : {}),
   };
 }
 
@@ -66,7 +54,7 @@ export function useAccountProfile() {
       email: nextAccount.email,
       name: nextAccount.name,
       role: me.role,
-      status: me.status,
+      status: nextAccount.status,
       ...(me.kycStatus ? { kycStatus: me.kycStatus } : {}),
     };
 
@@ -92,9 +80,7 @@ export function useAccountProfile() {
       useAppStore.getState().setUser(updated);
       await saveSessionUser(updated);
     }
-    setAccount((previous) =>
-      previous ? { ...previous, name, legalName: previous.legalName } : previous,
-    );
+    setAccount((previous) => (previous ? { ...previous, name } : previous));
   }, []);
 
   return { account, loading, error, reload, updateName };

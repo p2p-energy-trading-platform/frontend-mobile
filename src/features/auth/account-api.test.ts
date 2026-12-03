@@ -1,4 +1,5 @@
-import { saveAuthTokens } from '@/lib/auth-token-store';
+import { getAccessToken, getRefreshToken, saveAuthTokens } from '@/lib/auth-token-store';
+import { setSessionExpiredHandler } from '@/lib/api-client';
 
 import {
   changePassword,
@@ -19,7 +20,27 @@ describe('account profile endpoints', () => {
   beforeEach(async () => {
     fetchMock.mockReset();
     globalThis.fetch = fetchMock as unknown as typeof fetch;
+    setSessionExpiredHandler(null);
     await saveAuthTokens({ accessToken: 'access-token', refreshToken: 'refresh-token' });
+  });
+
+  it('keeps the session when a wrong current password returns 401', async () => {
+    const expired = jest.fn();
+    setSessionExpiredHandler(expired);
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(401, {
+        error: { code: 'UNAUTHENTICATED', message: 'Current password is incorrect' },
+      }),
+    );
+
+    await expect(
+      changePassword({ currentPassword: 'wrong-password', newPassword: 'Energy1234' }),
+    ).rejects.toMatchObject({ code: 'UNAUTHENTICATED', status: 401 });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(expired).not.toHaveBeenCalled();
+    expect(await getAccessToken()).toBe('access-token');
+    expect(await getRefreshToken()).toBe('refresh-token');
   });
 
   it('loads the authenticated user and profile records', async () => {
@@ -33,7 +54,15 @@ describe('account profile endpoints', () => {
           role: 'PROSUMER',
         }),
       )
-      .mockResolvedValueOnce(jsonResponse(200, { mobile: '+971500000000' }));
+      .mockResolvedValueOnce(
+        jsonResponse(200, {
+          userId: 'user-1',
+          name: 'Sam Lee',
+          email: 'sam@example.com',
+          status: 'ACTIVE',
+          createdAt: '2025-06-15T12:00:00.000Z',
+        }),
+      );
 
     await getMe();
     await getAccountProfile();

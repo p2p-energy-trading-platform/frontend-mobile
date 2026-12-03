@@ -71,7 +71,12 @@ export function DisplayNameCard({ displayName, onSave }: DisplayNameCardProps) {
         </View>
         {editing ? (
           <View className="gap-2">
-            <Input accessibilityLabel="Display name" value={draft} onChangeText={setDraft} />
+            <Input
+              accessibilityLabel="Display name"
+              value={draft}
+              onChangeText={setDraft}
+              maxLength={100}
+            />
             <FieldMessage error={error} />
             <Button
               title={saving ? 'Saving…' : 'Save name'}
