@@ -6,11 +6,12 @@ import { Card } from '@/shared/components/ui/Card';
 import { Icon, type IconName } from '@/shared/components/ui/Icon';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 
-import { forecastPrices } from '../constants';
+import { CURRENT_SLOT_INDEX, forecastPrices } from '../constants';
 
 export function ForecastStats() {
   const { theme } = useTheme();
   const summary = getPriceSummary(forecastPrices);
+  const upcoming = getPriceSummary(forecastPrices, CURRENT_SLOT_INDEX + 1);
   const dailyStats = [
     { label: 'Daily low', value: summary.low.value, hint: `${summary.low.time} GST` },
     { label: 'Daily high', value: summary.high.value, hint: `${summary.high.time} GST` },
@@ -39,15 +40,15 @@ export function ForecastStats() {
       <View className="flex-row gap-2">
         <WindowCard
           label="Best buy window"
-          time={formatSlotWindow(summary.low.index)}
-          price={summary.low.value}
+          time={formatSlotWindow(upcoming.low.index)}
+          price={upcoming.low.value}
           icon="south-west"
           color={theme.chart[0]}
         />
         <WindowCard
           label="Best sell window"
-          time={formatSlotWindow(summary.high.index)}
-          price={summary.high.value}
+          time={formatSlotWindow(upcoming.high.index)}
+          price={upcoming.high.value}
           icon="north-east"
           color={theme.feedback.error.icon}
         />

@@ -7,8 +7,10 @@ import type { ForecastSlot } from './types';
 export const forecastHeader = {
   title: '24-Hour Price Forecast',
   subtitle: 'JLT Zone 4 · GST (Asia/Dubai) · 30-minute slots',
-  updated: 'Updated 08:30 GST · 3h 30m ago',
+  updated: 'Updated 08:30 GST',
 };
+
+export const CURRENT_SLOT_INDEX = 17;
 
 export const forecastPrices = [
   0.274, 0.269, 0.264, 0.261, 0.258, 0.261, 0.267, 0.276, 0.287, 0.299, 0.312, 0.326, 0.341, 0.356,

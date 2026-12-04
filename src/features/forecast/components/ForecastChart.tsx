@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import {
   confidenceBandPath,
+  formatHalfHour,
   getPriceSummary,
   seriesPoints,
   smoothPath,
@@ -14,6 +15,7 @@ import { Card } from '@/shared/components/ui/Card';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 
 import {
+  CURRENT_SLOT_INDEX,
   forecastPrices,
   lowerConfidencePrices,
   observedPrices,
@@ -23,7 +25,6 @@ import {
 const PLOT_HEIGHT = 198;
 const MIN_PRICE = 0.24;
 const MAX_PRICE = 0.46;
-const NOW_INDEX = 17;
 
 function pointY(value: number) {
   return PLOT_HEIGHT - ((value - MIN_PRICE) / (MAX_PRICE - MIN_PRICE)) * PLOT_HEIGHT;
@@ -36,14 +37,14 @@ export function ForecastChart({ observed }: { observed: boolean }) {
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
   const forecastPoints = seriesPoints(forecastPrices, width, PLOT_HEIGHT, MIN_PRICE, MAX_PRICE);
-  const summary = getPriceSummary(forecastPrices);
+  const upcoming = getPriceSummary(forecastPrices, CURRENT_SLOT_INDEX + 1);
   const lowerPoints = seriesPoints(lowerConfidencePrices, width, PLOT_HEIGHT, MIN_PRICE, MAX_PRICE);
   const upperPoints = seriesPoints(upperConfidencePrices, width, PLOT_HEIGHT, MIN_PRICE, MAX_PRICE);
   const observedPoints: Point[] = observedPrices.map((price, index) => ({
     x: (index / (forecastPrices.length - 1)) * width,
     y: pointY(price),
   }));
-  const markerX = (NOW_INDEX / (forecastPrices.length - 1)) * width;
+  const markerX = (CURRENT_SLOT_INDEX / (forecastPrices.length - 1)) * width;
   const yTicks = [0.45, 0.4, 0.35, 0.3, 0.25];
 
   return (
@@ -117,11 +118,11 @@ export function ForecastChart({ observed }: { observed: boolean }) {
                     fontSize={9}
                     fontFamily="Inter_500Medium"
                   >
-                    Now · 08:30
+                    {`Now · ${formatHalfHour(CURRENT_SLOT_INDEX)}`}
                   </SvgText>
                   {[
-                    { index: summary.low.index, label: 'Buy' },
-                    { index: summary.high.index, label: 'Sell' },
+                    { index: upcoming.low.index, label: 'Buy' },
+                    { index: upcoming.high.index, label: 'Sell' },
                   ].map((marker) => {
                     const point = forecastPoints[marker.index];
                     if (!point) return null;
