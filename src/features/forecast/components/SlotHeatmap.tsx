@@ -3,9 +3,12 @@ import { Pressable, View } from 'react-native';
 import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
+import { Palette } from '@/shared/design-system/tokens';
 
-import { forecastCategoryColors, forecastSlots } from '../constants';
+import { CURRENT_SLOT_INDEX, forecastCategoryColors, forecastSlots } from '../constants';
 import type { ForecastSlot } from '../types';
+
+const SLOTS_PER_ROW = 6;
 
 const categoryMeta = [
   { key: 'cheap', label: 'Cheap', color: forecastCategoryColors.cheap },
@@ -23,14 +26,17 @@ export function SlotHeatmap({ onSlotPress }: { onSlotPress: (slot: ForecastSlot)
         <View className="gap-0.5">
           <AppText className="font-body-semibold text-sm">Slot heatmap</AppText>
           <AppText className="font-body text-[11px]" tone="textSecondary">
-            48 half-hour prices · Tap a slot to trade
+            48 half-hour prices · Tap an upcoming slot to trade
           </AppText>
         </View>
         <View className="gap-3">
-          {Array.from({ length: 6 }, (_, block) => {
-            const blockSlots = forecastSlots.slice(block * 8, (block + 1) * 8);
-            const startHour = String(block * 4).padStart(2, '0');
-            const endHour = String((block + 1) * 4).padStart(2, '0');
+          {Array.from({ length: forecastSlots.length / SLOTS_PER_ROW }, (_, block) => {
+            const blockSlots = forecastSlots.slice(
+              block * SLOTS_PER_ROW,
+              (block + 1) * SLOTS_PER_ROW,
+            );
+            const startHour = String((block * SLOTS_PER_ROW) / 2).padStart(2, '0');
+            const endHour = String(((block + 1) * SLOTS_PER_ROW) / 2).padStart(2, '0');
 
             return (
               <View key={block} className="gap-1.5">
@@ -40,18 +46,22 @@ export function SlotHeatmap({ onSlotPress }: { onSlotPress: (slot: ForecastSlot)
                 <View className="flex-row gap-1">
                   {blockSlots.map((slot) => {
                     const color = forecastCategoryColors[slot.category];
+                    const disabled = slot.index <= CURRENT_SLOT_INDEX;
+
                     return (
                       <Pressable
                         key={slot.time}
                         accessibilityRole="button"
                         accessibilityLabel={`${slot.time}, AED ${slot.price.toFixed(3)} per kilowatt hour, ${slot.category}`}
+                        accessibilityState={{ disabled }}
+                        disabled={disabled}
                         onPress={() => onSlotPress(slot)}
                         className="h-9 min-w-0 flex-1 items-center justify-center rounded-md px-0.5"
-                        style={{ backgroundColor: color }}
+                        style={{ backgroundColor: color, opacity: disabled ? 0.45 : 1 }}
                       >
                         <AppText
-                          className="font-body-bold font-mono text-[8px]"
-                          style={{ color: theme.surface }}
+                          className="font-body-bold font-mono text-[11px]"
+                          style={{ color: Palette.common.white }}
                         >
                           {slot.price.toFixed(3)}
                         </AppText>
