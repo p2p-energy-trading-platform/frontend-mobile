@@ -85,7 +85,10 @@ export function updateAccountProfile(body: { name: string }) {
   return apiRequest<AccountProfileResponse>('/api/v1/auth/profile', { method: 'PATCH', body });
 }
 
-export function changePassword(body: { currentPassword: string; newPassword: string }) {
+export async function changePassword(body: { currentPassword: string; newPassword: string }) {
+  // Renews an expired access token first, so a 401 below can only mean a wrong password.
+  await getMe();
+
   return apiRequest<{ success?: boolean; message?: string }>('/api/v1/auth/change-password', {
     method: 'POST',
     body,
