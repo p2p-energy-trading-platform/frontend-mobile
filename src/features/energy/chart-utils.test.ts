@@ -81,6 +81,13 @@ describe('getPriceSummary', () => {
     expect(summary.high.index).toBe(0);
   });
 
+  it('ignores slots before the start index', () => {
+    const summary = getPriceSummary([0.1, 0.9, 0.3, 0.5], 2);
+
+    expect(summary.low).toEqual({ value: 0.3, index: 2, time: '01:00' });
+    expect(summary.high).toEqual({ value: 0.5, index: 3, time: '01:30' });
+  });
+
   it('returns a zero summary for an empty series', () => {
     expect(getPriceSummary([])).toEqual({
       low: { value: 0, index: 0, time: '00:00' },

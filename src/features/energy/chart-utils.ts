@@ -29,8 +29,9 @@ export function formatHalfHour(index: number) {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-/** Summarize 30-minute prices, preserving the first slot when an extreme repeats. */
-export function getPriceSummary(values: number[]) {
+export function getPriceSummary(allValues: number[], fromIndex = 0) {
+  const values = allValues.slice(fromIndex);
+
   if (values.length === 0) {
     return {
       low: { value: 0, index: 0, time: '00:00' },
@@ -41,8 +42,8 @@ export function getPriceSummary(values: number[]) {
 
   const lowValue = Math.min(...values);
   const highValue = Math.max(...values);
-  const lowIndex = values.indexOf(lowValue);
-  const highIndex = values.indexOf(highValue);
+  const lowIndex = fromIndex + values.indexOf(lowValue);
+  const highIndex = fromIndex + values.indexOf(highValue);
 
   return {
     low: { value: lowValue, index: lowIndex, time: formatHalfHour(lowIndex) },
