@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   PASSWORD_MAX_LENGTH,
@@ -10,6 +10,7 @@ import { useSignOut } from '@/features/auth/use-sign-out';
 import { AppText } from '@/shared/components/ui/AppText';
 import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
+import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
 import { FieldMessage } from '@/shared/components/ui/FieldMessage';
 import { Input } from '@/shared/components/ui/Input';
 
@@ -24,6 +25,7 @@ export function PasswordChangeCard() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [changed, setChanged] = useState(false);
 
   const submit = async () => {
     if (!currentPassword || !newPassword) {
@@ -48,9 +50,7 @@ export function PasswordChangeCard() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      Alert.alert('Password changed', 'Please sign in again.', [
-        { text: 'Sign in', onPress: () => void signOut() },
-      ]);
+      setChanged(true);
     } catch (submitError) {
       setError(getAccountActionError(submitError, 'password'));
     } finally {
@@ -62,7 +62,7 @@ export function PasswordChangeCard() {
     <Card>
       <View className="gap-3">
         <View className="gap-1">
-          <AppText className="text-[15px] font-bold">Change password</AppText>
+          <AppText className="text-[15px] font-body-bold">Change password</AppText>
           <AppText className="text-xs" tone="textSecondary">
             Choose a new password for your account.
           </AppText>
@@ -101,6 +101,17 @@ export function PasswordChangeCard() {
           onPress={submit}
         />
       </View>
+
+      <ConfirmDialog
+        visible={changed}
+        title="Password changed"
+        message="Please sign in again."
+        confirmLabel="Sign in"
+        onConfirm={() => {
+          setChanged(false);
+          void signOut();
+        }}
+      />
     </Card>
   );
 }

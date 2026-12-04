@@ -1,5 +1,4 @@
 import { ApiError } from '@/lib/api-client';
-import { Alert } from 'react-native';
 import { useAppStore } from '@/store/app-store';
 import { fireEvent, renderWithProviders, screen, waitFor } from '@/test/render';
 
@@ -149,7 +148,6 @@ describe('SettingsScreen', () => {
   it('asks the user to sign in again and signs out after a successful password change', async () => {
     configureAccountProfile();
     jest.mocked(changePassword).mockResolvedValue({ success: true });
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await renderWithProviders(<SettingsScreen />);
 
     await fireEvent.changeText(screen.getByLabelText('Current password'), 'old-password');
@@ -157,15 +155,9 @@ describe('SettingsScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Confirm new password'), 'Energy1234');
     await fireEvent.press(screen.getByRole('button', { name: 'Update password' }));
 
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith(
-        'Password changed',
-        'Please sign in again.',
-        expect.any(Array),
-      ),
-    );
-    const buttons = alert.mock.calls[0]?.[2];
-    buttons?.[0]?.onPress?.();
+    expect(await screen.findByText('Password changed')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1));
   });
 
