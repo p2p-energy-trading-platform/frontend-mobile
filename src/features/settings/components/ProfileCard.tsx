@@ -2,16 +2,22 @@ import { useState } from 'react';
 import { Alert, Image, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 
+import { getMemberSince } from '@/features/auth/account-display';
 import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
 import { Icon } from '@/shared/components/ui/Icon';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 
-type ProfileCardProps = { displayName: string };
+type ProfileCardProps = {
+  displayName: string;
+  initials: string;
+  createdAt?: string;
+};
 
-export function ProfileCard({ displayName }: ProfileCardProps) {
+export function ProfileCard({ displayName, initials, createdAt }: ProfileCardProps) {
   const { theme } = useTheme();
-  const [avatarUri, setAvatarUri] = useState<string>();
+  const [avatarUri, setAvatarUri] = useState<string | undefined>();
+  const memberSince = getMemberSince(createdAt);
 
   const pickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -41,7 +47,7 @@ export function ProfileCard({ displayName }: ProfileCardProps) {
             <Image source={{ uri: avatarUri }} className="h-24 w-24 rounded-full" />
           ) : (
             <AppText className="text-2xl font-body-bold" style={{ color: theme.accentForeground }}>
-              AA
+              {initials}
             </AppText>
           )}
           <Pressable
@@ -55,9 +61,11 @@ export function ProfileCard({ displayName }: ProfileCardProps) {
           </Pressable>
         </View>
         <AppText className="text-lg font-body-bold">{displayName}</AppText>
-        <AppText className="font-body text-xs" tone="textSecondary">
-          Member since June 2025
-        </AppText>
+        {memberSince ? (
+          <AppText className="font-body text-xs" tone="textSecondary">
+            Member since {memberSince}
+          </AppText>
+        ) : null}
         <Pressable accessibilityRole="button" onPress={pickPhoto} className="py-1">
           <AppText className="text-[13px] font-body-semibold" tone="accent">
             Upload photo

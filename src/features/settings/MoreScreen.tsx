@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
+import { getAccountInitials, getAccountName } from '@/features/auth/account-display';
 import { useSignOut } from '@/features/auth/use-sign-out';
 import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
@@ -86,7 +87,11 @@ export default function MoreScreen() {
   const { theme, colorScheme } = useTheme();
   const router = useRouter();
   const signOut = useSignOut();
-  const canSubmitKyc = useAppStore((state) => canAccessKyc(state.user));
+  const user = useAppStore((state) => state.user);
+  const canSubmitKyc = canAccessKyc(user);
+  const accountName = getAccountName(user);
+  const initials = getAccountInitials(user?.name);
+  const emailVerified = user?.status?.toUpperCase() === 'ACTIVE';
   const [signingOut, setSigningOut] = useState(false);
 
   const openSettings = () => router.push('/settings');
@@ -151,7 +156,7 @@ export default function MoreScreen() {
   };
 
   return (
-    <AppShell initials="AA">
+    <AppShell>
       <ScrollView
         className="flex-1"
         showsVerticalScrollIndicator={false}
@@ -170,29 +175,43 @@ export default function MoreScreen() {
             className="h-12 w-12 items-center justify-center rounded-full"
             style={{ backgroundColor: theme.accent }}
           >
-            <Icon name="person" size={22} color={theme.accentForeground} />
-            <View
-              className="absolute -bottom-0.5 -right-0.5 h-4 w-4 items-center justify-center rounded-full border"
-              style={{ backgroundColor: theme.accent, borderColor: theme.surface }}
-            >
-              <Icon name="check" size={10} color={theme.accentForeground} />
-            </View>
+            <AppText className="text-sm font-body-bold" style={{ color: theme.accentForeground }}>
+              {initials || 'GX'}
+            </AppText>
+            {emailVerified ? (
+              <View
+                className="absolute -bottom-0.5 -right-0.5 h-4 w-4 items-center justify-center rounded-full border"
+                style={{ backgroundColor: theme.accent, borderColor: theme.surface }}
+              >
+                <Icon name="check" size={10} color={theme.accentForeground} />
+              </View>
+            ) : null}
           </View>
           <View className="flex-1 gap-0.5">
-            <AppText className="text-sm font-body-semibold">Aisha Al-Zaabi</AppText>
+            <AppText className="text-sm font-body-semibold">{accountName}</AppText>
             <AppText className="font-body text-[10px]" tone="textSecondary">
-              Member since June 2025
+              {user?.email ?? ''}
             </AppText>
             <View
               className="mt-0.5 self-start flex-row items-center gap-1 rounded-full px-2 py-0.5"
-              style={{ backgroundColor: theme.feedback.success.background }}
+              style={{
+                backgroundColor: emailVerified
+                  ? theme.feedback.success.background
+                  : theme.feedback.warning.background,
+              }}
             >
-              <Icon name="shield-check" size={10} color={theme.feedback.success.icon} />
+              <Icon
+                name="shield-check"
+                size={10}
+                color={emailVerified ? theme.feedback.success.icon : theme.feedback.warning.icon}
+              />
               <AppText
                 className="text-[9px] font-body-semibold"
-                style={{ color: theme.feedback.success.text }}
+                style={{
+                  color: emailVerified ? theme.feedback.success.text : theme.feedback.warning.text,
+                }}
               >
-                Verified account
+                {emailVerified ? 'Verified account' : 'Email verification pending'}
               </AppText>
             </View>
           </View>

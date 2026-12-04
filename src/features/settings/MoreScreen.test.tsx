@@ -16,6 +16,10 @@ describe('MoreScreen', () => {
     useAppStore.getState().setUser({ userId: 'user-1', email: 'name@example.com' });
   });
 
+  afterEach(async () => {
+    await screen.unmount();
+  });
+
   it('shows the account menu', async () => {
     await renderWithProviders(<MoreScreen />);
 
@@ -23,6 +27,16 @@ describe('MoreScreen', () => {
     expect(screen.getByRole('button', { name: 'Personal information' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Identity & verification' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeOnTheScreen();
+  });
+
+  it('only marks an ACTIVE account as verified', async () => {
+    useAppStore
+      .getState()
+      .setUser({ userId: 'user-1', email: 'name@example.com', status: 'SUSPENDED' });
+    await renderWithProviders(<MoreScreen />);
+
+    expect(screen.getByText('Email verification pending')).toBeOnTheScreen();
+    expect(screen.queryByText('Verified account')).toBeNull();
   });
 
   it('signs the user out and goes back to the splash screen', async () => {
@@ -54,6 +68,5 @@ describe('MoreScreen', () => {
 
     expect(router.push).not.toHaveBeenCalledWith('/kyc');
     expect(alert).toHaveBeenCalled();
-    await screen.unmount();
   });
 });

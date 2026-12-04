@@ -2,15 +2,18 @@ import { Pressable, View } from 'react-native';
 
 import { AppText } from '@/shared/components/ui/AppText';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
+import { useAppStore } from '@/store/app-store';
 
-import { readinessItems } from '../constants';
-import { getReadinessProgress } from '../utils';
+import { getReadinessItems, getReadinessProgress } from '../utils';
 
 type ReadinessSummaryCardProps = { onPress: () => void };
 
 export function ReadinessSummaryCard({ onPress }: ReadinessSummaryCardProps) {
   const { theme } = useTheme();
-  const { done, total, percent, next } = getReadinessProgress(readinessItems);
+  const user = useAppStore((state) => state.user);
+  const { done, total, percent, next } = getReadinessProgress(
+    getReadinessItems(user?.status, user?.kycStatus),
+  );
 
   return (
     <Pressable
