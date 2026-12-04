@@ -1,6 +1,50 @@
 import { ApiError } from '@/lib/api-client';
+import type { SessionUser } from '@/store/app-store';
 
+import { readinessItems } from './constants';
 import type { ReadinessItem, ReadinessProgress } from './types';
+
+const KYC_READINESS = {
+  VERIFIED: { status: 'Approved', hint: 'Identity confirmed', tone: 'success', done: true },
+  PENDING: { status: 'Pending', hint: 'Verification is in progress', tone: 'warning', done: false },
+  REJECTED: {
+    status: 'Rejected',
+    hint: 'Submit your documents again',
+    tone: 'warning',
+    done: false,
+  },
+  NONE: {
+    status: 'Not submitted',
+    hint: 'Submit your identity documents',
+    tone: 'warning',
+    done: false,
+  },
+} as const;
+
+export function getReadinessItems(
+  accountStatus: string | undefined,
+  kycStatus: SessionUser['kycStatus'],
+): ReadinessItem[] {
+  const emailVerified = accountStatus === 'ACTIVE';
+
+  return readinessItems.map((item) => {
+    if (item.title === 'Email' && !emailVerified) {
+      return {
+        ...item,
+        status: 'Pending verification',
+        hint: 'Confirm your email address',
+        tone: 'warning',
+        done: false,
+      };
+    }
+
+    if (item.title === 'Identity / KYC') {
+      return { ...item, ...KYC_READINESS[kycStatus ?? 'NONE'] };
+    }
+
+    return item;
+  });
+}
 
 export function getReadinessProgress(items: readonly ReadinessItem[]): ReadinessProgress {
   const done = items.filter((item) => item.done).length;

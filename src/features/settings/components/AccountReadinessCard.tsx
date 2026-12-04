@@ -4,48 +4,20 @@ import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
 import { Icon } from '@/shared/components/ui/Icon';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
+import type { SessionUser } from '@/store/app-store';
 
-import { readinessItems } from '../constants';
 import type { ReadinessStatus } from '../types';
-import { getReadinessProgress } from '../utils';
+import { getReadinessItems, getReadinessProgress } from '../utils';
 
 export function AccountReadinessCard({
   emailStatus,
   kycStatus,
 }: {
   emailStatus: string;
-  kycStatus?: string;
+  kycStatus?: SessionUser['kycStatus'];
 }) {
   const { theme } = useTheme();
-  const emailVerified = emailStatus.toUpperCase() === 'ACTIVE';
-  const kycApproved =
-    kycStatus?.toUpperCase() === 'VERIFIED' || kycStatus?.toUpperCase() === 'APPROVED';
-  const kycSubmitted = Boolean(kycStatus?.trim());
-  const items = readinessItems.map((item) => {
-    if (item.title === 'Email') {
-      return {
-        ...item,
-        status: emailVerified ? 'Verified' : 'Pending verification',
-        hint: emailVerified ? 'Ready for sign-in' : 'Confirm your email address',
-        tone: emailVerified ? ('success' as const) : ('warning' as const),
-        done: emailVerified,
-      };
-    }
-    if (item.title === 'Identity / KYC') {
-      return {
-        ...item,
-        status: kycApproved ? 'Approved' : kycSubmitted ? 'Pending' : 'Not submitted',
-        hint: kycApproved
-          ? 'Identity confirmed'
-          : kycSubmitted
-            ? 'Verification is in progress'
-            : 'Submit your identity documents to begin verification',
-        tone: kycApproved ? ('success' as const) : ('warning' as const),
-        done: kycApproved,
-      };
-    }
-    return item;
-  });
+  const items = getReadinessItems(emailStatus, kycStatus);
   const { done, total } = getReadinessProgress(items);
   const toneColor = (tone: ReadinessStatus) => {
     if (tone === 'success') return theme.success;
