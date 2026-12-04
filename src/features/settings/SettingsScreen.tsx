@@ -48,7 +48,7 @@ export default function SettingsScreen() {
                   {error}
                 </AppText>
                 <Pressable accessibilityRole="button" onPress={() => void reload()}>
-                  <AppText className="text-xs font-semibold" tone="accent">
+                  <AppText className="text-xs font-body-semibold" tone="accent">
                     Reload account details
                   </AppText>
                 </Pressable>

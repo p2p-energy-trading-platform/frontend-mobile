@@ -74,7 +74,7 @@ export default function EmailChangeVerificationScreen() {
         <Card>
           <View className="items-center gap-4 py-3">
             {state === 'loading' ? <ActivityIndicator color={theme.accent} /> : null}
-            <AppText accessibilityRole="header" className="text-lg font-bold">
+            <AppText accessibilityRole="header" className="text-lg font-body-bold">
               {state === 'loading'
                 ? 'Confirming email'
                 : state === 'success'

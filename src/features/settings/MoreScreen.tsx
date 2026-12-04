@@ -178,12 +178,14 @@ export default function MoreScreen() {
             <AppText className="text-sm font-body-bold" style={{ color: theme.accentForeground }}>
               {initials || 'GX'}
             </AppText>
-            <View
-              className="absolute -bottom-0.5 -right-0.5 h-4 w-4 items-center justify-center rounded-full border"
-              style={{ backgroundColor: theme.accent, borderColor: theme.surface }}
-            >
-              <Icon name="check" size={10} color={theme.accentForeground} />
-            </View>
+            {emailVerified ? (
+              <View
+                className="absolute -bottom-0.5 -right-0.5 h-4 w-4 items-center justify-center rounded-full border"
+                style={{ backgroundColor: theme.accent, borderColor: theme.surface }}
+              >
+                <Icon name="check" size={10} color={theme.accentForeground} />
+              </View>
+            ) : null}
           </View>
           <View className="flex-1 gap-0.5">
             <AppText className="text-sm font-body-semibold">{accountName}</AppText>
