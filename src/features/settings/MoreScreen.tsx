@@ -8,6 +8,7 @@ import { useMeterStatus } from '@/features/dashboard/use-meter-status';
 
 import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
+import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
 import { Icon, type IconName } from '@/shared/components/ui/Icon';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { AppShell } from '@/shared/components/ui/layout/AppShell';
@@ -93,6 +94,7 @@ export default function MoreScreen() {
 
   const canSubmitKyc = useAppStore((state) => canAccessKyc(state.user));
   const [signingOut, setSigningOut] = useState(false);
+  const [meterDetails, setMeterDetails] = useState<string>();
 
   const openSettings = () => router.push('/settings');
   const showComingSoon = (feature: string) =>
@@ -138,14 +140,14 @@ export default function MoreScreen() {
       title: 'Smart meter',
       subtitle: getMeterSummary(meter.house, meter.meterCard),
       icon: 'sensors',
-      // a connected account cannot add another meter, so the form is not opened for it
-      onPress: () =>
-        meter.house
-          ? Alert.alert(
-              'Smart meter',
-              `${getMeterSummary(meter.house, undefined)}\n${meter.house.houseId}`,
-            )
-          : router.push('/smart-meter'),
+      // Only offer the form when the current request state allows another attempt.
+      onPress: () => {
+        if (meter.house) {
+          setMeterDetails(`${getMeterSummary(meter.house, undefined)}\n${meter.house.houseId}`);
+        } else if (meter.meterCard?.actionType) {
+          router.push('/smart-meter');
+        }
+      },
     },
 
     {
@@ -230,6 +232,16 @@ export default function MoreScreen() {
         <MenuSection title="Account" items={accountItems} />
 
         <MenuSection title="Preferences" items={[themeItem]} />
+
+        <ConfirmDialog
+          visible={Boolean(meterDetails)}
+          title="Smart meter"
+          message={meterDetails ?? ''}
+          confirmLabel="OK"
+          showCancel={false}
+          onCancel={() => setMeterDetails(undefined)}
+          onConfirm={() => setMeterDetails(undefined)}
+        />
 
         <MenuSection
           title="Support"
