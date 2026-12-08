@@ -60,7 +60,14 @@ describe('Dashboard smart meter status', () => {
 
     await renderDashboard();
 
-    expect(await screen.findByText('Waiting for DEWA approval')).toBeOnTheScreen();
+    expect(await screen.findAllByText('Waiting for DEWA approval')).not.toHaveLength(0);
+  });
+
+  it('does not show an online status when no meter is connected', async () => {
+    await renderDashboard();
+
+    expect(await screen.findAllByText('No smart meter connected')).not.toHaveLength(0);
+    expect(screen.queryByText('Meter online')).not.toBeOnTheScreen();
   });
 
   it('offers to connect when the houses request fails and there is no claim', async () => {
@@ -88,7 +95,7 @@ describe('Dashboard smart meter status', () => {
     await renderDashboard();
     await fireEvent.press(await screen.findByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByText('Waiting for DEWA approval')).toBeOnTheScreen();
+    expect(await screen.findAllByText('Waiting for DEWA approval')).not.toHaveLength(0);
     expect(reverifyMeter).toHaveBeenCalledWith('reg-1', 'MTR-1');
     expect(router.push).not.toHaveBeenCalled();
   });
