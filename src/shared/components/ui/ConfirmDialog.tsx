@@ -11,6 +11,7 @@ type ConfirmDialogProps = {
   message: string;
   confirmLabel: string;
   cancelLabel?: string;
+  showCancel?: boolean;
   destructive?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -22,6 +23,7 @@ export function ConfirmDialog({
   message,
   confirmLabel,
   cancelLabel = 'Cancel',
+  showCancel = true,
   destructive = false,
   onConfirm,
   onCancel,
@@ -55,17 +57,19 @@ export function ConfirmDialog({
           </AppText>
 
           <View className="mt-3 flex-row gap-3">
-            <Pressable
-              accessibilityRole="button"
-              onPress={onCancel}
-              className="h-12 flex-1 items-center justify-center rounded-xl border"
-              style={{ borderColor: theme.border }}
-            >
-              <AppText className="font-body-semibold text-sm" style={{ color: theme.text }}>
-                {cancelLabel}
-              </AppText>
-            </Pressable>
-            <View className="flex-1">
+            {showCancel ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={onCancel}
+                className="h-12 flex-1 items-center justify-center rounded-xl border"
+                style={{ borderColor: theme.border }}
+              >
+                <AppText className="font-body-semibold text-sm" style={{ color: theme.text }}>
+                  {cancelLabel}
+                </AppText>
+              </Pressable>
+            ) : null}
+            <View className={showCancel ? 'flex-1' : 'w-full'}>
               <Button
                 title={confirmLabel}
                 variant={destructive ? 'destructive' : 'primary'}
