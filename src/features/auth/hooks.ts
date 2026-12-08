@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert } from 'react-native';
 
 import { login, register, resendOtp, verifyEmail } from './api';
 import {
@@ -457,7 +456,7 @@ export function useKyc() {
       const { user, setUser } = useAppStore.getState();
       if (user) setUser({ ...user, kycStatus: submission.state });
 
-      router.push('/smart-meter');
+      router.push({ pathname: '/smart-meter', params: { flow: 'signup' } });
     } catch (error) {
       setFormError(
         error instanceof KycUploadError
@@ -481,7 +480,7 @@ export function useKyc() {
     void sendKyc(documents.nic, isoDateOfBirth);
   };
 
-  const skip = () => router.push('/smart-meter');
+  const skip = () => router.push({ pathname: '/smart-meter', params: { flow: 'signup' } });
 
   return {
     fullName,
@@ -506,7 +505,7 @@ export function useKyc() {
   };
 }
 
-/** Smart meter claim (step 4 of 4). Ends the sign-up flow. */
+/** Smart meter claim. Ends the sign-up flow. */
 export function useSmartMeter() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -516,6 +515,7 @@ export function useSmartMeter() {
   const [submitting, setSubmitting] = useState(false);
   const [entering, setEntering] = useState(false);
   const [formError, setFormError] = useState<string>();
+  const [confirmationMeterId, setConfirmationMeterId] = useState('');
 
   const submittingRef = useRef(false);
   const enteringRef = useRef(false);
@@ -601,11 +601,16 @@ export function useSmartMeter() {
     if (!canSubmit || submittingRef.current || enteringRef.current) return;
 
     const id = normalizeMeterId(meterId);
+    setConfirmationMeterId(id);
+  };
 
-    Alert.alert(smartMeterContent.confirmTitle, `${id}\n\n${smartMeterContent.confirmWarning}`, [
-      { text: smartMeterContent.confirmCancel, style: 'cancel' },
-      { text: smartMeterContent.confirmSend, onPress: () => void sendClaim(id) },
-    ]);
+  const cancelSubmit = () => setConfirmationMeterId('');
+  const confirmSubmit = () => {
+    if (!confirmationMeterId) return;
+
+    const id = confirmationMeterId;
+    setConfirmationMeterId('');
+    void sendClaim(id);
   };
 
   return {
@@ -617,7 +622,11 @@ export function useSmartMeter() {
     canSubmit,
     submitting,
     entering,
+    confirmationVisible: Boolean(confirmationMeterId),
+    confirmationMeterId,
     submit,
+    cancelSubmit,
+    confirmSubmit,
     skip: enterApp,
   };
 }
