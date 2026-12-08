@@ -3,8 +3,6 @@ export const dashboardData = {
   initials: 'SA',
   unreadCount: 3,
   property: 'Villa 47 · JLT Zone 4',
-  meterStatus: 'Meter online',
-
   position: {
     title: "Today's energy position",
     badge: 'Surplus',
