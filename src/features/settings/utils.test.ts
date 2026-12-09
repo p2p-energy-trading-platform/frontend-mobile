@@ -1,5 +1,5 @@
 import type { ReadinessItem } from './types';
-import { getReadinessProgress } from './utils';
+import { getReadinessItems, getReadinessProgress } from './utils';
 
 const item = (title: string, done: boolean): ReadinessItem => ({
   title,
@@ -28,5 +28,25 @@ describe('getReadinessProgress', () => {
 
   it('is 0% for an empty list', () => {
     expect(getReadinessProgress([])).toMatchObject({ done: 0, total: 0, percent: 0 });
+  });
+});
+
+describe('getReadinessItems', () => {
+  const kycItem = (kycStatus?: 'PENDING' | 'VERIFIED' | 'REJECTED') =>
+    getReadinessItems('ACTIVE', kycStatus).find((entry) => entry.title === 'Identity / KYC');
+
+  it('shows the real KYC status', () => {
+    expect(kycItem()).toMatchObject({ status: 'Not submitted', done: false });
+    expect(kycItem('PENDING')).toMatchObject({ status: 'Pending', done: false });
+    expect(kycItem('REJECTED')).toMatchObject({ status: 'Rejected', done: false });
+    expect(kycItem('VERIFIED')).toMatchObject({ status: 'Approved', done: true });
+  });
+
+  it('only counts an ACTIVE account as email-verified', () => {
+    const [active] = getReadinessItems('ACTIVE', undefined);
+    const [suspended] = getReadinessItems('SUSPENDED', undefined);
+
+    expect(active).toMatchObject({ title: 'Email', done: true });
+    expect(suspended).toMatchObject({ title: 'Email', done: false });
   });
 });

@@ -11,10 +11,10 @@ type ConfirmDialogProps = {
   message: string;
   confirmLabel: string;
   cancelLabel?: string;
-  showCancel?: boolean;
   destructive?: boolean;
   onConfirm: () => void;
-  onCancel: () => void;
+  /** Leave out when the user can only confirm. */
+  onCancel?: () => void;
 };
 
 export function ConfirmDialog({
@@ -23,7 +23,6 @@ export function ConfirmDialog({
   message,
   confirmLabel,
   cancelLabel = 'Cancel',
-  showCancel = true,
   destructive = false,
   onConfirm,
   onCancel,
@@ -36,10 +35,11 @@ export function ConfirmDialog({
       statusBarTranslucent
       animationType="fade"
       visible={visible}
-      onRequestClose={onCancel}
+      onRequestClose={() => onCancel?.()}
     >
       <Pressable
-        accessibilityLabel="Dismiss dialog"
+        accessibilityLabel={onCancel ? 'Dismiss dialog' : undefined}
+        disabled={!onCancel}
         onPress={onCancel}
         className="flex-1 items-center justify-center px-6"
         style={{ backgroundColor: theme.overlay }}
@@ -57,7 +57,7 @@ export function ConfirmDialog({
           </AppText>
 
           <View className="mt-3 flex-row gap-3">
-            {showCancel ? (
+            {onCancel ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={onCancel}
@@ -69,7 +69,7 @@ export function ConfirmDialog({
                 </AppText>
               </Pressable>
             ) : null}
-            <View className={showCancel ? 'flex-1' : 'w-full'}>
+            <View className="flex-1">
               <Button
                 title={confirmLabel}
                 variant={destructive ? 'destructive' : 'primary'}
