@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert } from 'react-native';
 
 import { login, register, resendOtp, verifyEmail } from './api';
 import {
@@ -15,7 +14,8 @@ import {
 import { getAuthErrorMessage } from './errors';
 import { extractKycNicOcr, KycUploadError, submitKycWithDocument, uploadKycFile } from './kyc-api';
 
-import { claimMeter, myRegistrationQueryKey, validateMeter } from './meter-api';
+import { myRegistrationQueryKey } from './meter-api';
+import { submitMeter } from './meter-registration';
 
 import { pickDocument } from './pick-document';
 import { beginSession, beginSignUp, markEmailVerified, restoreSession } from './session';
@@ -456,7 +456,7 @@ export function useKyc() {
       const { user, setUser } = useAppStore.getState();
       if (user) setUser({ ...user, kycStatus: submission.state });
 
-      router.push('/smart-meter');
+      router.push({ pathname: '/smart-meter', params: { flow: 'signup' } });
     } catch (error) {
       setFormError(
         error instanceof KycUploadError
@@ -480,7 +480,7 @@ export function useKyc() {
     void sendKyc(documents.nic, isoDateOfBirth);
   };
 
-  const skip = () => router.push('/smart-meter');
+  const skip = () => router.push({ pathname: '/smart-meter', params: { flow: 'signup' } });
 
   return {
     fullName,
@@ -505,7 +505,7 @@ export function useKyc() {
   };
 }
 
-/** Smart meter claim (step 4 of 4). Ends the sign-up flow. */
+/** Smart meter claim. Ends the sign-up flow. */
 export function useSmartMeter() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -515,18 +515,19 @@ export function useSmartMeter() {
   const [submitting, setSubmitting] = useState(false);
   const [entering, setEntering] = useState(false);
   const [formError, setFormError] = useState<string>();
+  const [confirmationMeterId, setConfirmationMeterId] = useState('');
 
   const submittingRef = useRef(false);
   const enteringRef = useRef(false);
 
-  // the submit button stays disabled until the format is right
+  // the submit button stays disabled until an ID is entered
   const canSubmit = isValidMeterId(meterId);
 
   // the field shows its error after it was left once
   const meterIdError = meterIdTouched && !canSubmit ? smartMeterContent.meterIdError : undefined;
 
   const setMeterId = (value: string) => {
-    setMeterIdValue(normalizeMeterId(value));
+    setMeterIdValue(value);
     setFormError(undefined);
   };
 
@@ -570,21 +571,17 @@ export function useSmartMeter() {
 
     try {
       const userId = useAppStore.getState().user?.userId;
-      const association = await validateMeter(id);
+      const result = await submitMeter(userId, id);
 
-      if (association.is_registered) {
-        if (association.primary_user_id !== userId) {
-          setFormError(smartMeterContent.alreadyLinked);
-          return;
-        }
-
-        // this account already owns the meter
-        await finishSignUp();
+      if (result.outcome === 'linkedElsewhere') {
+        setFormError(smartMeterContent.alreadyLinked);
         return;
       }
 
-      await claimMeter(id);
-      await queryClient.invalidateQueries({ queryKey: myRegistrationQueryKey(userId) });
+      if (result.outcome === 'sent') {
+        // the old status must not stay on screen
+        void queryClient.resetQueries({ queryKey: myRegistrationQueryKey(userId) });
+      }
 
       // approval takes a while; the dashboard shows its progress
       await finishSignUp();
@@ -595,18 +592,20 @@ export function useSmartMeter() {
       setSubmitting(false);
     }
   };
-
   const submit = () => {
     if (!canSubmit || submittingRef.current || enteringRef.current) return;
 
-    Alert.alert(
-      smartMeterContent.confirmTitle,
-      `${meterId}\n\n${smartMeterContent.confirmWarning}`,
-      [
-        { text: smartMeterContent.confirmCancel, style: 'cancel' },
-        { text: smartMeterContent.confirmSend, onPress: () => void sendClaim(meterId) },
-      ],
-    );
+    const id = normalizeMeterId(meterId);
+    setConfirmationMeterId(id);
+  };
+
+  const cancelSubmit = () => setConfirmationMeterId('');
+  const confirmSubmit = () => {
+    if (!confirmationMeterId) return;
+
+    const id = confirmationMeterId;
+    setConfirmationMeterId('');
+    void sendClaim(id);
   };
 
   return {
@@ -618,7 +617,11 @@ export function useSmartMeter() {
     canSubmit,
     submitting,
     entering,
+    confirmationVisible: Boolean(confirmationMeterId),
+    confirmationMeterId,
     submit,
+    cancelSubmit,
+    confirmSubmit,
     skip: enterApp,
   };
 }

@@ -13,7 +13,8 @@ type ConfirmDialogProps = {
   cancelLabel?: string;
   destructive?: boolean;
   onConfirm: () => void;
-  onCancel: () => void;
+  /** Leave out when the user can only confirm. */
+  onCancel?: () => void;
 };
 
 export function ConfirmDialog({
@@ -34,10 +35,11 @@ export function ConfirmDialog({
       statusBarTranslucent
       animationType="fade"
       visible={visible}
-      onRequestClose={onCancel}
+      onRequestClose={() => onCancel?.()}
     >
       <Pressable
-        accessibilityLabel="Dismiss dialog"
+        accessibilityLabel={onCancel ? 'Dismiss dialog' : undefined}
+        disabled={!onCancel}
         onPress={onCancel}
         className="flex-1 items-center justify-center px-6"
         style={{ backgroundColor: theme.overlay }}
@@ -55,16 +57,18 @@ export function ConfirmDialog({
           </AppText>
 
           <View className="mt-3 flex-row gap-3">
-            <Pressable
-              accessibilityRole="button"
-              onPress={onCancel}
-              className="h-12 flex-1 items-center justify-center rounded-xl border"
-              style={{ borderColor: theme.border }}
-            >
-              <AppText className="font-body-semibold text-sm" style={{ color: theme.text }}>
-                {cancelLabel}
-              </AppText>
-            </Pressable>
+            {onCancel ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={onCancel}
+                className="h-12 flex-1 items-center justify-center rounded-xl border"
+                style={{ borderColor: theme.border }}
+              >
+                <AppText className="font-body-semibold text-sm" style={{ color: theme.text }}>
+                  {cancelLabel}
+                </AppText>
+              </Pressable>
+            ) : null}
             <View className="flex-1">
               <Button
                 title={confirmLabel}

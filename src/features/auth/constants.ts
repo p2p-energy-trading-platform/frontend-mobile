@@ -94,17 +94,17 @@ export const KYC_DOCUMENTS = [
   { key: 'nic', title: 'NIC ID', description: 'Name and ID number visible' },
 ] as const;
 
-/** The format the IoT simulator uses. Change it if real meter IDs look different. */
-export const METER_ID_PATTERN = /^meter-grid\d{2}-house\d{4}$/;
+/** The same limit as the web app and the gateway. */
+export const METER_ID_MAX_LENGTH = 100;
 
 export const smartMeterContent = {
   title: 'Connect your smart meter',
   subtitle:
-    'Link your DEWA meter for real-time generation and usage data. You can also do this later from Home.',
+    'Link your DEWA meter for real-time generation and usage data. You can also do this later from Profile.',
   meterIdLabel: 'Smart meter ID',
-  meterIdPlaceholder: 'meter-grid01-house0001',
-  meterIdHint: 'Check every character. DEWA has to approve this ID.',
-  meterIdError: 'Use the format meter-grid01-house0001',
+  meterIdPlaceholder: 'e.g. meter-grid01-house0001',
+  meterIdHint: 'Enter it exactly as shown, including capital and small letters.',
+  meterIdError: 'Enter your smart meter ID',
   confirmTitle: 'Check your meter ID',
   confirmWarning: 'If a wrong ID is approved, you may not be able to connect another meter.',
   confirmCancel: 'Edit',
@@ -112,5 +112,5 @@ export const smartMeterContent = {
   alreadyLinked: 'This meter is already linked to another account.',
   submit: 'Send for approval',
   submitting: 'Sending…',
-  skip: 'Skip for now, connect your meter later from Home',
+  skip: 'Skip for now, connect your meter later from Profile',
 };

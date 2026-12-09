@@ -2,9 +2,14 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
+import { getAccountInitials, getAccountName } from '@/features/auth/account-display';
 import { useSignOut } from '@/features/auth/use-sign-out';
+import { getMeterSummary } from '@/features/dashboard/meter-card';
+import { useMeterStatus } from '@/features/dashboard/use-meter-status';
+
 import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
+import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
 import { Icon, type IconName } from '@/shared/components/ui/Icon';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { AppShell } from '@/shared/components/ui/layout/AppShell';
@@ -86,8 +91,15 @@ export default function MoreScreen() {
   const { theme, colorScheme } = useTheme();
   const router = useRouter();
   const signOut = useSignOut();
-  const canSubmitKyc = useAppStore((state) => canAccessKyc(state.user));
+  const meter = useMeterStatus({ poll: false });
+
+  const user = useAppStore((state) => state.user);
+  const canSubmitKyc = canAccessKyc(user);
+  const accountName = getAccountName(user);
+  const initials = getAccountInitials(user?.name);
+  const emailVerified = user?.status?.toUpperCase() === 'ACTIVE';
   const [signingOut, setSigningOut] = useState(false);
+  const [meterDetails, setMeterDetails] = useState<string>();
 
   const openSettings = () => router.push('/settings');
   const showComingSoon = (feature: string) =>
@@ -128,6 +140,23 @@ export default function MoreScreen() {
       onPress: () =>
         canSubmitKyc ? router.push('/kyc') : showComingSoon('Identity & verification'),
     },
+
+    {
+      title: 'Smart meter',
+      subtitle: getMeterSummary(meter.house, meter.meterCard),
+      icon: 'sensors',
+      // Only offer the form when the current request state allows another attempt.
+      onPress: () => {
+        if (meter.house) {
+          setMeterDetails(`${getMeterSummary(meter.house, undefined)}\n${meter.house.houseId}`);
+        } else if (meter.meterCard?.actionType) {
+          router.push('/smart-meter');
+        } else if (meter.meterCard) {
+          setMeterDetails(meter.meterCard.message);
+        }
+      },
+    },
+
     {
       title: 'Security & privacy',
       subtitle: 'Password, devices and 2FA',
@@ -151,7 +180,7 @@ export default function MoreScreen() {
   };
 
   return (
-    <AppShell initials="AA">
+    <AppShell>
       <ScrollView
         className="flex-1"
         showsVerticalScrollIndicator={false}
@@ -170,29 +199,43 @@ export default function MoreScreen() {
             className="h-12 w-12 items-center justify-center rounded-full"
             style={{ backgroundColor: theme.accent }}
           >
-            <Icon name="person" size={22} color={theme.accentForeground} />
-            <View
-              className="absolute -bottom-0.5 -right-0.5 h-4 w-4 items-center justify-center rounded-full border"
-              style={{ backgroundColor: theme.accent, borderColor: theme.surface }}
-            >
-              <Icon name="check" size={10} color={theme.accentForeground} />
-            </View>
+            <AppText className="text-sm font-body-bold" style={{ color: theme.accentForeground }}>
+              {initials || 'GX'}
+            </AppText>
+            {emailVerified ? (
+              <View
+                className="absolute -bottom-0.5 -right-0.5 h-4 w-4 items-center justify-center rounded-full border"
+                style={{ backgroundColor: theme.accent, borderColor: theme.surface }}
+              >
+                <Icon name="check" size={10} color={theme.accentForeground} />
+              </View>
+            ) : null}
           </View>
           <View className="flex-1 gap-0.5">
-            <AppText className="text-sm font-body-semibold">Aisha Al-Zaabi</AppText>
+            <AppText className="text-sm font-body-semibold">{accountName}</AppText>
             <AppText className="font-body text-[10px]" tone="textSecondary">
-              Member since June 2025
+              {user?.email ?? ''}
             </AppText>
             <View
               className="mt-0.5 self-start flex-row items-center gap-1 rounded-full px-2 py-0.5"
-              style={{ backgroundColor: theme.feedback.success.background }}
+              style={{
+                backgroundColor: emailVerified
+                  ? theme.feedback.success.background
+                  : theme.feedback.warning.background,
+              }}
             >
-              <Icon name="shield-check" size={10} color={theme.feedback.success.icon} />
+              <Icon
+                name="shield-check"
+                size={10}
+                color={emailVerified ? theme.feedback.success.icon : theme.feedback.warning.icon}
+              />
               <AppText
                 className="text-[9px] font-body-semibold"
-                style={{ color: theme.feedback.success.text }}
+                style={{
+                  color: emailVerified ? theme.feedback.success.text : theme.feedback.warning.text,
+                }}
               >
-                Verified account
+                {emailVerified ? 'Verified account' : 'Email verification pending'}
               </AppText>
             </View>
           </View>
@@ -210,6 +253,14 @@ export default function MoreScreen() {
         <MenuSection title="Account" items={accountItems} />
 
         <MenuSection title="Preferences" items={[themeItem]} />
+
+        <ConfirmDialog
+          visible={Boolean(meterDetails)}
+          title="Smart meter"
+          message={meterDetails ?? ''}
+          confirmLabel="OK"
+          onConfirm={() => setMeterDetails(undefined)}
+        />
 
         <MenuSection
           title="Support"

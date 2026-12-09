@@ -8,6 +8,7 @@ import { FontFamily } from '@/shared/design-system/tokens';
 type AppTopBarProps = {
   unreadCount?: number;
   initials?: string;
+  accountName?: string;
   onPressHelp?: () => void;
   onPressNotifications?: () => void;
   onPressAccount?: () => void;
@@ -16,6 +17,7 @@ type AppTopBarProps = {
 export function AppTopBar({
   unreadCount = 0,
   initials,
+  accountName,
   onPressHelp,
   onPressNotifications,
   onPressAccount,
@@ -78,7 +80,9 @@ export function AppTopBar({
         <View className="mx-1 h-5 w-px" style={{ backgroundColor: theme.border }} />
 
         <Pressable
-          accessibilityLabel="Account settings"
+          accessibilityLabel={
+            accountName ? `Account settings for ${accountName}` : 'Account settings'
+          }
           onPress={onPressAccount}
           className="h-7 w-7 items-center justify-center rounded-full"
           style={{ backgroundColor: theme.accent }}
