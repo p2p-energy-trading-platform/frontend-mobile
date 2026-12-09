@@ -2,8 +2,7 @@ import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { endSession } from '@/features/auth/session';
-import { getRegistrationStatus } from '@/features/auth/meter-api';
-import { saveMeterRegistration } from '@/features/auth/meter-storage';
+import { getMyRegistration } from '@/features/auth/meter-api';
 import { listHouses } from '@/features/dashboard/api';
 import { useAppStore } from '@/store/app-store';
 import { fireEvent, renderWithProviders, screen, waitFor } from '@/test/render';
@@ -14,7 +13,7 @@ jest.mock('@/features/auth/session', () => ({ endSession: jest.fn() }));
 jest.mock('@/features/dashboard/api', () => ({ listHouses: jest.fn() }));
 jest.mock('@/features/auth/meter-api', () => ({
   ...jest.requireActual('@/features/auth/meter-api'),
-  getRegistrationStatus: jest.fn(),
+  getMyRegistration: jest.fn(),
 }));
 
 describe('MoreScreen', () => {
@@ -23,6 +22,7 @@ describe('MoreScreen', () => {
     useAppStore.getState().reset();
     useAppStore.getState().setUser({ userId: 'user-1', email: 'name@example.com' });
     jest.mocked(listHouses).mockResolvedValue({ houses: [] });
+    jest.mocked(getMyRegistration).mockResolvedValue({ has_meter: false });
   });
 
   // stops the meter queries before the store is reset
@@ -55,12 +55,8 @@ describe('MoreScreen', () => {
   });
 
   it('shows the request status instead of the form while approval is pending', async () => {
-    await saveMeterRegistration('user-1', {
-      registrationId: 'reg-1',
-      meterId: 'MTR-1',
-      submittedAt: new Date().toISOString(),
-    });
-    jest.mocked(getRegistrationStatus).mockResolvedValue({
+    jest.mocked(getMyRegistration).mockResolvedValue({
+      has_meter: true,
       registration_id: 'reg-1',
       meter_id: 'MTR-1',
       approval_status: 'DEWA_APPROVAL_PENDING',
@@ -77,22 +73,13 @@ describe('MoreScreen', () => {
   });
 
   it('does not open the form while the approval status is loading', async () => {
-    await saveMeterRegistration('user-1', {
-      registrationId: 'reg-1',
-      meterId: 'MTR-1',
-      submittedAt: new Date().toISOString(),
-    });
-    jest.mocked(getRegistrationStatus).mockImplementation(() => new Promise(() => {}));
+    jest.mocked(getMyRegistration).mockImplementation(() => new Promise(() => {}));
     await renderWithProviders(<MoreScreen />);
 
-    await waitFor(() => expect(getRegistrationStatus).toHaveBeenCalledWith('reg-1'));
+    await waitFor(() => expect(getMyRegistration).toHaveBeenCalled());
     await fireEvent.press(screen.getByRole('button', { name: 'Smart meter' }));
 
     expect(router.push).not.toHaveBeenCalledWith('/smart-meter');
-  });
-
-  afterEach(async () => {
-    await screen.unmount();
   });
 
   it('shows the account menu', async () => {

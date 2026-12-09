@@ -14,8 +14,8 @@ import {
 import { getAuthErrorMessage } from './errors';
 import { extractKycNicOcr, KycUploadError, submitKycWithDocument, uploadKycFile } from './kyc-api';
 
+import { myRegistrationQueryKey } from './meter-api';
 import { submitMeter } from './meter-registration';
-import { meterRegistrationQueryKey, meterStatusQueryKey } from './meter-storage';
 
 import { pickDocument } from './pick-document';
 import { beginSession, beginSignUp, markEmailVerified, restoreSession } from './session';
@@ -578,14 +578,9 @@ export function useSmartMeter() {
         return;
       }
 
-      if (result.outcome === 'sent' && userId) {
-        const { registration } = result;
-
-        queryClient.setQueryData(meterRegistrationQueryKey(userId), registration);
-        // a re-verified request keeps its id, so the old status must not stay on screen
-        void queryClient.resetQueries({
-          queryKey: meterStatusQueryKey(userId, registration.registrationId),
-        });
+      if (result.outcome === 'sent') {
+        // the old status must not stay on screen
+        void queryClient.resetQueries({ queryKey: myRegistrationQueryKey(userId) });
       }
 
       // approval takes a while; the dashboard shows its progress

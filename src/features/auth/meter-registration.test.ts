@@ -1,25 +1,22 @@
 import { ApiError } from '@/lib/api-client';
 
-import { claimMeter, getRegistrationStatus, reverifyMeter, validateMeter } from './meter-api';
-import { reverifyRegistration, submitMeter } from './meter-registration';
-import { getMeterRegistration, saveMeterRegistration } from './meter-storage';
+import { claimMeter, getMyRegistration, reverifyMeter, validateMeter } from './meter-api';
+import type { ApprovalStatus } from './meter-api';
+import { getFailedRequest, submitMeter } from './meter-registration';
 
 jest.mock('./meter-api', () => ({
   validateMeter: jest.fn(),
   claimMeter: jest.fn(),
   reverifyMeter: jest.fn(),
-  getRegistrationStatus: jest.fn(),
+  getMyRegistration: jest.fn(),
 }));
 
-const SAVED = {
-  registrationId: 'reg-1',
-  meterId: 'MTR-7829-XY',
-  submittedAt: '2026-01-01T00:00:00.000Z',
-};
+const METER_ID = 'MTR-7829-XY';
 
-const statusReply = (approval_status: 'DEWA_APPROVAL_PENDING' | 'REJECTED' | 'EXPIRED') => ({
-  registration_id: SAVED.registrationId,
-  meter_id: SAVED.meterId,
+const myRequest = (approval_status: ApprovalStatus) => ({
+  has_meter: true,
+  registration_id: 'reg-1',
+  meter_id: METER_ID,
   approval_status,
 });
 
@@ -27,77 +24,61 @@ describe('submitMeter', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(validateMeter).mockResolvedValue({ is_registered: false, primary_user_id: '' });
+    jest.mocked(getMyRegistration).mockResolvedValue({ has_meter: false });
     jest.mocked(claimMeter).mockResolvedValue({
       registration_id: 'reg-2',
       status: 'PENDING',
       message: 'sent',
     });
     jest.mocked(reverifyMeter).mockResolvedValue({
-      registration_id: SAVED.registrationId,
-      meter_id: SAVED.meterId,
+      registration_id: 'reg-1',
+      meter_id: METER_ID,
       status: 'DEWA_APPROVAL_PENDING',
       message: 'sent',
     });
   });
 
-  it('claims a new meter and saves the request', async () => {
-    const result = await submitMeter('user-1', 'MTR-7829-XY');
+  it('claims a new meter', async () => {
+    await expect(submitMeter('user-1', METER_ID)).resolves.toEqual({ outcome: 'sent' });
 
-    expect(claimMeter).toHaveBeenCalledWith('MTR-7829-XY');
+    expect(claimMeter).toHaveBeenCalledWith(METER_ID);
     expect(reverifyMeter).not.toHaveBeenCalled();
-    expect(result).toMatchObject({ outcome: 'sent', registration: { registrationId: 'reg-2' } });
-    await expect(getMeterRegistration('user-1')).resolves.toMatchObject({
-      registrationId: 'reg-2',
-      meterId: 'MTR-7829-XY',
-    });
   });
 
   it.each(['REJECTED', 'EXPIRED'] as const)(
     're-verifies a %s request instead of claiming again',
     async (status) => {
-      await saveMeterRegistration('user-1', SAVED);
-      jest.mocked(getRegistrationStatus).mockResolvedValue(statusReply(status));
+      jest.mocked(getMyRegistration).mockResolvedValue(myRequest(status));
 
-      await submitMeter('user-1', SAVED.meterId);
+      await submitMeter('user-1', METER_ID);
 
-      expect(reverifyMeter).toHaveBeenCalledWith('reg-1', SAVED.meterId);
+      expect(reverifyMeter).toHaveBeenCalledWith('reg-1', METER_ID);
       expect(claimMeter).not.toHaveBeenCalled();
     },
   );
 
-  it('claims again while the saved request is still pending', async () => {
-    await saveMeterRegistration('user-1', SAVED);
-    jest.mocked(getRegistrationStatus).mockResolvedValue(statusReply('DEWA_APPROVAL_PENDING'));
+  it('claims again while the last request is still pending', async () => {
+    jest.mocked(getMyRegistration).mockResolvedValue(myRequest('DEWA_APPROVAL_PENDING'));
 
-    await submitMeter('user-1', SAVED.meterId);
+    await submitMeter('user-1', METER_ID);
 
     expect(claimMeter).toHaveBeenCalled();
     expect(reverifyMeter).not.toHaveBeenCalled();
   });
 
   it('claims a different meter ID, including one that differs only in case', async () => {
-    await saveMeterRegistration('user-1', SAVED);
+    jest.mocked(getMyRegistration).mockResolvedValue(myRequest('REJECTED'));
 
     await submitMeter('user-1', 'mtr-7829-xy');
 
-    expect(getRegistrationStatus).not.toHaveBeenCalled();
     expect(claimMeter).toHaveBeenCalledWith('mtr-7829-xy');
+    expect(reverifyMeter).not.toHaveBeenCalled();
   });
 
-  it('claims again when the saved request no longer exists', async () => {
-    await saveMeterRegistration('user-1', SAVED);
-    jest.mocked(getRegistrationStatus).mockRejectedValue(new ApiError('NOT_FOUND', 'gone', 404));
+  it('sends nothing when the last request cannot be loaded', async () => {
+    jest.mocked(getMyRegistration).mockRejectedValue(new ApiError('NETWORK', 'offline'));
 
-    await submitMeter('user-1', SAVED.meterId);
-
-    expect(claimMeter).toHaveBeenCalled();
-  });
-
-  it('sends nothing when the saved status cannot be checked', async () => {
-    await saveMeterRegistration('user-1', SAVED);
-    jest.mocked(getRegistrationStatus).mockRejectedValue(new ApiError('NETWORK', 'offline'));
-
-    await expect(submitMeter('user-1', SAVED.meterId)).rejects.toThrow('offline');
+    await expect(submitMeter('user-1', METER_ID)).rejects.toThrow('offline');
     expect(claimMeter).not.toHaveBeenCalled();
     expect(reverifyMeter).not.toHaveBeenCalled();
   });
@@ -108,22 +89,20 @@ describe('submitMeter', () => {
   ])('sends nothing for a meter registered to %s', async (owner, outcome) => {
     jest.mocked(validateMeter).mockResolvedValue({ is_registered: true, primary_user_id: owner });
 
-    await expect(submitMeter('user-1', SAVED.meterId)).resolves.toEqual({ outcome });
+    await expect(submitMeter('user-1', METER_ID)).resolves.toEqual({ outcome });
     expect(claimMeter).not.toHaveBeenCalled();
     expect(reverifyMeter).not.toHaveBeenCalled();
   });
+});
 
-  it('restarts the waiting time after a re-verify, and keeps it if the call fails', async () => {
-    await saveMeterRegistration('user-1', SAVED);
-    jest.mocked(reverifyMeter).mockRejectedValueOnce(new ApiError('NETWORK', 'offline'));
-
-    await expect(reverifyRegistration('user-1', SAVED)).rejects.toThrow('offline');
-    await expect(getMeterRegistration('user-1')).resolves.toEqual(SAVED);
-
-    const updated = await reverifyRegistration('user-1', SAVED);
-
-    expect(updated.registrationId).toBe('reg-1');
-    expect(updated.submittedAt).not.toBe(SAVED.submittedAt);
-    await expect(getMeterRegistration('user-1')).resolves.toEqual(updated);
+describe('getFailedRequest', () => {
+  it('returns only a rejected or expired request', () => {
+    expect(getFailedRequest(myRequest('REJECTED'))).toEqual({
+      registrationId: 'reg-1',
+      meterId: METER_ID,
+    });
+    expect(getFailedRequest(myRequest('DEWA_APPROVAL_PENDING'))).toBeUndefined();
+    expect(getFailedRequest({ has_meter: false })).toBeUndefined();
+    expect(getFailedRequest(undefined)).toBeUndefined();
   });
 });

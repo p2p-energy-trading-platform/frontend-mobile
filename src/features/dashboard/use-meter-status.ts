@@ -2,14 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 import { getAuthErrorMessage } from '@/features/auth/errors';
-import { getRegistrationStatus } from '@/features/auth/meter-api';
-import { reverifyRegistration } from '@/features/auth/meter-registration';
 import {
-  getMeterRegistration,
-  meterRegistrationQueryKey,
-  meterStatusQueryKey,
-  type MeterRegistration,
-} from '@/features/auth/meter-storage';
+  getMyRegistration,
+  myRegistrationQueryKey,
+  reverifyMeter,
+} from '@/features/auth/meter-api';
+import { getFailedRequest } from '@/features/auth/meter-registration';
 import { useAppStore } from '@/store/app-store';
 
 import { listHouses } from './api';
@@ -51,18 +49,9 @@ export function useMeterStatus({ poll = true }: Options = {}) {
   const showStatus = !house && (Boolean(houses.data) || housesFailed);
 
   const registration = useQuery({
-    queryKey: meterRegistrationQueryKey(userId),
-    queryFn: () => getMeterRegistration(userId!),
-    enabled: Boolean(userId),
-    refetchOnMount: true,
-  });
-
-  const registrationId = registration.data?.registrationId;
-
-  const meterStatus = useQuery({
-    queryKey: meterStatusQueryKey(userId, registrationId),
-    queryFn: () => getRegistrationStatus(registrationId!),
-    enabled: showStatus && Boolean(registrationId),
+    queryKey: myRegistrationQueryKey(userId),
+    queryFn: getMyRegistration,
+    enabled: Boolean(userId) && showStatus,
     // a failed check is repeated by the interval or by a refresh
     retry: false,
     staleTime: 0,
@@ -74,18 +63,15 @@ export function useMeterStatus({ poll = true }: Options = {}) {
         : false,
   });
 
+  const failedRequest = getFailedRequest(registration.data);
   const reverifying = useRef(false);
 
   const reverification = useMutation({
-    mutationFn: (saved: MeterRegistration) => reverifyRegistration(userId, saved),
+    mutationFn: ({ registrationId, meterId }: { registrationId: string; meterId: string }) =>
+      reverifyMeter(registrationId, meterId),
     // sending the same request twice would create two DEWA requests
     retry: false,
-    onSuccess: async (updated) => {
-      queryClient.setQueryData(meterRegistrationQueryKey(userId), updated);
-      await queryClient.resetQueries({
-        queryKey: meterStatusQueryKey(userId, updated.registrationId),
-      });
-    },
+    onSuccess: () => queryClient.resetQueries({ queryKey: myRegistrationQueryKey(userId) }),
     onSettled: () => {
       reverifying.current = false;
     },
@@ -93,25 +79,22 @@ export function useMeterStatus({ poll = true }: Options = {}) {
 
   const reverify = () => {
     // a ref blocks a second tap in the same frame
-    if (!registration.data || reverifying.current) return;
+    if (!failedRequest || reverifying.current) return;
 
     reverifying.current = true;
-    reverification.mutate(registration.data);
+    reverification.mutate(failedRequest);
   };
 
   const meterCard = showStatus
     ? getMeterCard({
         registration: registration.data,
-        status: meterStatus.data?.approval_status,
-        statusFailed: meterStatus.isError,
+        failed: registration.isError,
         housesFailed,
-        // reading the update time re-renders after every check, so a long wait gets noticed
-        now: meterStatus.dataUpdatedAt ? new Date(meterStatus.dataUpdatedAt) : undefined,
       })
     : undefined;
 
   const refreshMeterStatus = async () => {
-    if (showStatus && registrationId) await meterStatus.refetch();
+    if (showStatus) await registration.refetch();
   };
 
   return {
@@ -123,7 +106,8 @@ export function useMeterStatus({ poll = true }: Options = {}) {
     reverifying: reverification.isPending,
     // an old error must not show after another meter was submitted
     reverifyError:
-      reverification.error && reverification.variables?.registrationId === registrationId
+      reverification.error &&
+      reverification.variables?.registrationId === registration.data?.registration_id
         ? getAuthErrorMessage(reverification.error, 'claimMeter')
         : undefined,
   };
