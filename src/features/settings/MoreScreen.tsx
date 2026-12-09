@@ -151,6 +151,8 @@ export default function MoreScreen() {
           setMeterDetails(`${getMeterSummary(meter.house, undefined)}\n${meter.house.houseId}`);
         } else if (meter.meterCard?.actionType) {
           router.push('/smart-meter');
+        } else if (meter.meterCard) {
+          setMeterDetails(meter.meterCard.message);
         }
       },
     },

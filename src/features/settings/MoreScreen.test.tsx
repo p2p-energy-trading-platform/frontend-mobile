@@ -54,7 +54,7 @@ describe('MoreScreen', () => {
     expect(router.push).not.toHaveBeenCalledWith('/smart-meter');
   });
 
-  it('does not open the form while an approval request is pending', async () => {
+  it('shows the request status instead of the form while approval is pending', async () => {
     await saveMeterRegistration('user-1', {
       registrationId: 'reg-1',
       meterId: 'MTR-1',
@@ -70,6 +70,9 @@ describe('MoreScreen', () => {
     expect(await screen.findByText('Waiting for DEWA approval')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Smart meter' }));
 
+    expect(
+      await screen.findByText(/This can take a few minutes. The status updates here./),
+    ).toBeOnTheScreen();
     expect(router.push).not.toHaveBeenCalledWith('/smart-meter');
   });
 
