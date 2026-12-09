@@ -4,8 +4,12 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { getAccountInitials, getAccountName } from '@/features/auth/account-display';
 import { useSignOut } from '@/features/auth/use-sign-out';
+import { getMeterSummary } from '@/features/dashboard/meter-card';
+import { useMeterStatus } from '@/features/dashboard/use-meter-status';
+
 import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
+import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
 import { Icon, type IconName } from '@/shared/components/ui/Icon';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { AppShell } from '@/shared/components/ui/layout/AppShell';
@@ -87,12 +91,15 @@ export default function MoreScreen() {
   const { theme, colorScheme } = useTheme();
   const router = useRouter();
   const signOut = useSignOut();
+  const meter = useMeterStatus({ poll: false });
+
   const user = useAppStore((state) => state.user);
   const canSubmitKyc = canAccessKyc(user);
   const accountName = getAccountName(user);
   const initials = getAccountInitials(user?.name);
   const emailVerified = user?.status?.toUpperCase() === 'ACTIVE';
   const [signingOut, setSigningOut] = useState(false);
+  const [meterDetails, setMeterDetails] = useState<string>();
 
   const openSettings = () => router.push('/settings');
   const showComingSoon = (feature: string) =>
@@ -133,6 +140,23 @@ export default function MoreScreen() {
       onPress: () =>
         canSubmitKyc ? router.push('/kyc') : showComingSoon('Identity & verification'),
     },
+
+    {
+      title: 'Smart meter',
+      subtitle: getMeterSummary(meter.house, meter.meterCard),
+      icon: 'sensors',
+      // Only offer the form when the current request state allows another attempt.
+      onPress: () => {
+        if (meter.house) {
+          setMeterDetails(`${getMeterSummary(meter.house, undefined)}\n${meter.house.houseId}`);
+        } else if (meter.meterCard?.actionType) {
+          router.push('/smart-meter');
+        } else if (meter.meterCard) {
+          setMeterDetails(meter.meterCard.message);
+        }
+      },
+    },
+
     {
       title: 'Security & privacy',
       subtitle: 'Password, devices and 2FA',
@@ -229,6 +253,14 @@ export default function MoreScreen() {
         <MenuSection title="Account" items={accountItems} />
 
         <MenuSection title="Preferences" items={[themeItem]} />
+
+        <ConfirmDialog
+          visible={Boolean(meterDetails)}
+          title="Smart meter"
+          message={meterDetails ?? ''}
+          confirmLabel="OK"
+          onConfirm={() => setMeterDetails(undefined)}
+        />
 
         <MenuSection
           title="Support"
