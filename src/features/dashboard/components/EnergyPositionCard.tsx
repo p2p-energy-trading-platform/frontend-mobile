@@ -10,13 +10,21 @@ type Stat = { label: string; value: string; highlight?: boolean };
 
 type EnergyPositionCardProps = {
   title: string;
-  badge: string;
+  badge?: string;
+  badgeTone?: 'neutral' | 'success';
   value: string;
   unit: string;
   stats: readonly Stat[];
 };
 
-export function EnergyPositionCard({ title, badge, value, unit, stats }: EnergyPositionCardProps) {
+export function EnergyPositionCard({
+  title,
+  badge,
+  badgeTone = 'neutral',
+  value,
+  unit,
+  stats,
+}: EnergyPositionCardProps) {
   const { theme } = useTheme();
 
   return (
@@ -34,7 +42,7 @@ export function EnergyPositionCard({ title, badge, value, unit, stats }: EnergyP
             {title}
           </AppText>
 
-          <Chip label={badge} tone="success" semibold />
+          {badge ? <Chip label={badge} tone={badgeTone} semibold /> : null}
         </View>
 
         <View className="flex-row items-end gap-1.5 pb-1">
