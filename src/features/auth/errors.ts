@@ -1,7 +1,14 @@
 import { ApiError } from '@/lib/api-client';
 
 export type AuthAction =
-  'signIn' | 'register' | 'verifyEmail' | 'resendOtp' | 'submitKyc' | 'claimMeter';
+  | 'signIn'
+  | 'register'
+  | 'verifyEmail'
+  | 'resendOtp'
+  | 'requestPasswordReset'
+  | 'resetPassword'
+  | 'submitKyc'
+  | 'claimMeter';
 
 /** Turns an API failure into a message the user can act on. */
 export function getAuthErrorMessage(error: unknown, action: AuthAction): string {

@@ -12,6 +12,36 @@ export const signInContent = {
   footerAction: 'Create account',
 };
 
+export const forgotPasswordContent = {
+  title: 'Forgot password?',
+  subtitle: "Enter your email address and we'll send you a link to reset your password.",
+  emailLabel: 'Email address',
+  emailPlaceholder: 'you@example.com',
+  submit: 'Send reset link',
+  submitting: 'Sending...',
+  success: 'If an account exists for that email, a password-reset link will be sent.',
+  error: "We couldn't send a reset link. Please try again.",
+  footerPrompt: 'Remember your password?',
+  footerAction: 'Sign in',
+};
+
+export const resetPasswordContent = {
+  title: 'Reset password',
+  subtitle: 'Create a new password for your GridX account.',
+  passwordLabel: 'New password',
+  passwordPlaceholder: 'Enter your new password',
+  confirmationLabel: 'Confirm new password',
+  confirmationPlaceholder: 'Re-enter your new password',
+  passwordHint: 'At least 8 characters, with a letter and a number.',
+  submit: 'Reset password',
+  submitting: 'Resetting...',
+  missingToken: 'This password-reset link is invalid or missing its token.',
+  error: "We couldn't reset your password. Please try again.",
+  success: 'Your password has been reset. You can now sign in.',
+  footerPrompt: 'Remember your password?',
+  footerAction: 'Sign in',
+};
+
 /** Steps in the sign-up flow: account, verify email, KYC, smart meter. */
 export const AUTH_TOTAL_STEPS = 4;
 
