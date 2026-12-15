@@ -8,7 +8,10 @@ import { SegmentedControl } from '@/shared/components/ui/SegmentedControl';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 import { FontFamily } from '@/shared/design-system/tokens';
 
-import { assetViewOptions, deviceFilterOptions, devices } from '../constants';
+import { StateCard, liveDataContent } from '@/features/iot/components/StateCard';
+
+import { assetViewOptions, deviceFilterOptions } from '../constants';
+import type { Device } from '../types';
 
 import { AssetsPlaceholder } from './AssetsPlaceholder';
 import { DeviceCard } from './DeviceCard';
@@ -17,11 +20,15 @@ type AssetView = (typeof assetViewOptions)[number]['value'];
 type DeviceFilter = (typeof deviceFilterOptions)[number]['value'];
 
 type AssetsPanelProps = {
+  devices: readonly Device[];
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
   onAddAsset?: () => void;
 };
 
 /** Assets tab: Devices / Automation switch, filter chips, count row and the device list. */
-export function AssetsPanel({ onAddAsset }: AssetsPanelProps) {
+export function AssetsPanel({ devices, loading, failed, onRetry, onAddAsset }: AssetsPanelProps) {
   const { theme } = useTheme();
 
   const [view, setView] = useState<AssetView>('devices');
@@ -29,7 +36,7 @@ export function AssetsPanel({ onAddAsset }: AssetsPanelProps) {
 
   const visible = useMemo(
     () => (filter === 'all' ? devices : devices.filter((device) => device.category === filter)),
-    [filter],
+    [devices, filter],
   );
 
   return (
@@ -76,14 +83,30 @@ export function AssetsPanel({ onAddAsset }: AssetsPanelProps) {
             </Pressable>
           </View>
 
-          <FlatList
-            className="flex-1"
-            data={visible}
-            keyExtractor={(device) => device.key}
-            renderItem={({ item }) => <DeviceCard device={item} />}
-            contentContainerStyle={{ gap: 12, paddingHorizontal: 24, paddingBottom: 24 }}
-            showsVerticalScrollIndicator={false}
-          />
+          {loading || failed ? (
+            <View className="px-6">
+              {failed ? (
+                <StateCard
+                  title={liveDataContent.error.title}
+                  message={liveDataContent.error.message}
+                  actionLabel={liveDataContent.error.action}
+                  onAction={onRetry}
+                />
+              ) : (
+                <StateCard loading title={liveDataContent.loading.title} />
+              )}
+            </View>
+          ) : (
+            <FlatList
+              className="flex-1"
+              data={visible}
+              keyExtractor={(device) => device.key}
+              renderItem={({ item }) => <DeviceCard device={item} />}
+              ListEmptyComponent={<StateCard title="No devices in this category" />}
+              contentContainerStyle={{ gap: 12, paddingHorizontal: 24, paddingBottom: 24 }}
+              showsVerticalScrollIndicator={false}
+            />
+          )}
         </>
       ) : (
         <View className="px-6">
