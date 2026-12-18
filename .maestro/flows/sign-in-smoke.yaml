@@ -1,0 +1,9 @@
+appId: com.gridx.mobile
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'GridX'
+- tapOn: 'Sign in'
+- assertVisible: 'Welcome back'
+- assertVisible: 'Email address'
+- assertVisible: 'Password'
