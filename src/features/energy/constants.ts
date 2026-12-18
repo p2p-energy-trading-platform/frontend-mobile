@@ -1,11 +1,9 @@
-import type { Device, BalanceSource, Insight, TimeSeries, UsageCategory } from './types';
+import type { Device, Insight, UsageCategory } from './types';
 
 export const energyHeader = {
   title: 'Energy',
-  subtitle: 'Villa 47 · JLT Zone 4',
-  // replace with user / notifications data from your store
+  // TODO(api): use the unread count once the gateway has a notifications route.
   unreadCount: 3,
-  initials: 'SA',
 };
 
 export const viewOptions = [
@@ -26,88 +24,11 @@ export const periodOptions = [
   { label: 'Month', value: 'month' },
 ] as const;
 
-export const solar = {
-  title: 'Solar generation',
-  badge: '+2.1 vs forecast',
-  value: '28.4',
-  unit: 'kWh',
-  stats: [
-    { label: 'Consumed', value: '36.0 kWh' },
-    { label: 'Self-use', value: '81.7 %' },
-    { label: 'Savings', value: 'AED 8.40' },
-  ],
-} as const;
-
-/* ---------- Mock half-hourly series (49 samples, 00:00 → 24:00, kW) ---------- */
-
-const gauss = (h: number, mu: number, sigma: number) =>
-  Math.exp(-((h - mu) ** 2) / (2 * sigma ** 2));
-
-function buildTimeSeries(): TimeSeries {
-  const generated: number[] = [];
-  const consumed: number[] = [];
-  const exported: number[] = [];
-
-  for (let i = 0; i <= 48; i++) {
-    const h = i / 2;
-
-    const gen = h >= 6 && h <= 19 ? 1.9 * gauss(h, 12.5, 2.6) : 0;
-    const con =
-      0.45 + 0.35 * gauss(h, 8, 1.2) + 0.45 * gauss(h, 14, 2.5) + 0.95 * gauss(h, 20, 1.8);
-    const exp = Math.max(0, gen - con) * 0.5;
-
-    generated.push(Number(gen.toFixed(3)));
-    consumed.push(Number(con.toFixed(3)));
-    exported.push(Number(exp.toFixed(3)));
-  }
-
-  return { generated, consumed, exported };
-}
-
-export const timeSeries = buildTimeSeries();
-
-export const timeAxis = ['00:00', '08:00', '16:00', '24:00'] as const;
-
 export const timeSeriesLegend = [
   { label: 'Generated', color: 2 },
   { label: 'Consumed', color: 3 },
   { label: 'Exported', color: 0 },
 ] as const;
-
-/* ---------- Energy balance ---------- */
-
-export const balanceSources: BalanceSource[] = [
-  {
-    key: 'solar',
-    label: 'Solar',
-    icon: 'sun',
-    tone: 'warning',
-    total: '28.4 kWh',
-    segments: [
-      { label: 'Home', value: 19.2, color: 3 },
-      { label: 'Battery', value: 6.4, color: 0 },
-      { label: 'Export', value: 2.8, color: 4 },
-    ],
-  },
-  {
-    key: 'grid',
-    label: 'Grid import',
-    icon: 'south-west',
-    tone: 'info',
-    total: '9.4 kWh',
-    segments: [{ label: 'Home', value: 9.4, color: 3 }],
-  },
-  {
-    key: 'battery',
-    label: 'Battery',
-    icon: 'battery',
-    tone: 'accent',
-    total: '7.8 kWh',
-    segments: [{ label: 'Home (evening)', value: 7.8, color: 3 }],
-  },
-];
-
-export const exportEarned = { label: 'Grid export earned', value: '+AED 1.22' };
 
 /* ---------- Usage by category ---------- */
 
@@ -163,54 +84,11 @@ export const deviceFilterOptions = [
   { label: 'Flex loads', value: 'flex' },
 ] as const;
 
-export const devices: Device[] = [
-  {
-    key: 'solar',
-    name: 'Rooftop Solar Array',
-    model: 'JA Solar · JAM72S20 370/MR',
-    icon: 'sun',
-    category: 'solar',
-    status: 'online',
-    tone: 'warning',
-    value: '+3.4',
-    unit: 'kW',
-    activity: 'Generating',
-    health: 'good',
-    lastSeen: 'Just now',
-    control: 'monitoring',
-  },
-  {
-    key: 'battery',
-    name: 'Home Battery',
-    model: 'Tesla · Powerwall 2',
-    icon: 'battery',
-    category: 'battery',
-    status: 'online',
-    tone: 'accent',
-    value: '+1.2',
-    unit: 'kW',
-    activity: 'Charging',
-    stateOfCharge: 67,
-    health: 'good',
-    lastSeen: '1 min ago',
-    control: 'controllable',
-  },
-  {
-    key: 'ev',
-    name: 'Tesla Model Y',
-    model: 'Tesla · Model Y Long Range',
-    icon: 'car',
-    category: 'ev',
-    status: 'idle',
-    tone: 'purple',
-    value: '0',
-    unit: 'kW',
-    activity: 'Active draw',
-    stateOfCharge: 67,
-    health: 'good',
-    lastSeen: '8 min ago',
-    control: 'controllable',
-  },
+/**
+ * The backend does not report chargers or flexible loads yet, so these stay as sample data.
+ * Solar, batteries and EVs come from the IoT routes.
+ */
+export const placeholderDevices: Device[] = [
   {
     key: 'charger',
     name: 'EV Charger',

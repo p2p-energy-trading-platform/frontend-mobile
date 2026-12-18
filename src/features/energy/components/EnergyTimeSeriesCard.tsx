@@ -5,22 +5,28 @@ import { Card } from '@/shared/components/ui/Card';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 import { FontFamily } from '@/shared/design-system/tokens';
 
-import { getPeak } from '../chart-utils';
 import type { ChartColor, TimeSeries } from '../types';
 
 import { EnergyTimeSeriesChart } from './EnergyTimeSeriesChart';
 
 type EnergyTimeSeriesCardProps = {
   series: TimeSeries;
+  /** The highest solar output. `label` is empty when nothing was generated. */
+  peak: { value: number; index: number; label: string };
   axis: readonly string[];
   legend: readonly { label: string; color: ChartColor }[];
   /** Stretch to the available height; the chart takes the extra space (one-screen layout). */
   fill?: boolean;
 };
 
-export function EnergyTimeSeriesCard({ series, axis, legend, fill }: EnergyTimeSeriesCardProps) {
+export function EnergyTimeSeriesCard({
+  series,
+  peak,
+  axis,
+  legend,
+  fill,
+}: EnergyTimeSeriesCardProps) {
   const { theme } = useTheme();
-  const peak = getPeak(series.generated);
 
   const caption = {
     color: theme.textPlaceholder,
@@ -45,7 +51,9 @@ export function EnergyTimeSeriesCard({ series, axis, legend, fill }: EnergyTimeS
               fontFamily: FontFamily.body,
             }}
           >
-            Peak {peak.value.toFixed(1)} kW at {peak.time}
+            {peak.label
+              ? `Peak ${peak.value.toFixed(1)} kW · ${peak.label}`
+              : 'No solar output yet'}
           </AppText>
         </View>
 

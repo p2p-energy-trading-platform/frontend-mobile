@@ -10,7 +10,7 @@ type Stat = { label: string; value: string };
 
 type SolarGenerationCardProps = {
   title: string;
-  badge: string;
+  badge?: string;
   value: string;
   unit: string;
   stats: readonly Stat[];
@@ -40,7 +40,7 @@ export function SolarGenerationCard({
             {title}
           </AppText>
 
-          <Chip label={badge} tone="success" semibold />
+          {badge ? <Chip label={badge} tone="success" semibold /> : null}
         </View>
 
         <View className="flex-row items-end gap-1.5 pb-1">
