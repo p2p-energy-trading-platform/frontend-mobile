@@ -73,6 +73,22 @@ export function resendOtp(email: string) {
   });
 }
 
+export function requestPasswordReset(email: string) {
+  return apiRequest<{ success: boolean }>('/api/v1/auth/password-reset', {
+    method: 'POST',
+    body: { email },
+    auth: false,
+  });
+}
+
+export function resetPassword(body: { token: string; newPassword: string }) {
+  return apiRequest<{ success: boolean }>('/api/v1/auth/password-reset/confirm', {
+    method: 'POST',
+    body,
+    auth: false,
+  });
+}
+
 export function getMe() {
   return apiRequest<MeResponse>('/api/v1/auth/me');
 }
