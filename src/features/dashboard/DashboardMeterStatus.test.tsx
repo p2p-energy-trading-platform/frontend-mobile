@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 
-import { getRegistrationStatus, reverifyMeter } from '@/features/auth/meter-api';
-import { saveMeterRegistration } from '@/features/auth/meter-storage';
+import { getMyRegistration, reverifyMeter } from '@/features/auth/meter-api';
 import { ApiError } from '@/lib/api-client';
 import { useAppStore } from '@/store/app-store';
 import {
@@ -17,24 +16,19 @@ import DashboardScreen from './DashboardScreen';
 
 jest.mock('./api', () => ({ listHouses: jest.fn() }));
 jest.mock('@/features/auth/meter-api', () => ({
-  getRegistrationStatus: jest.fn(),
+  ...jest.requireActual('@/features/auth/meter-api'),
+  getMyRegistration: jest.fn(),
   reverifyMeter: jest.fn(),
   validateMeter: jest.fn(),
   claimMeter: jest.fn(),
 }));
 
-const statusReply = (approval_status: 'DEWA_APPROVAL_PENDING' | 'REJECTED') => ({
+const myRequest = (approval_status: 'DEWA_APPROVAL_PENDING' | 'REJECTED') => ({
+  has_meter: true,
   registration_id: 'reg-1',
   meter_id: 'MTR-1',
   approval_status,
 });
-
-const saveClaim = () =>
-  saveMeterRegistration('user-1', {
-    registrationId: 'reg-1',
-    meterId: 'MTR-1',
-    submittedAt: new Date().toISOString(),
-  });
 
 let queryClient: ReturnType<typeof createTestQueryClient>;
 
@@ -45,6 +39,7 @@ describe('Dashboard smart meter status', () => {
     jest.clearAllMocks();
     useAppStore.getState().setUser({ userId: 'user-1', email: 'name@example.com' });
     jest.mocked(listHouses).mockResolvedValue({ houses: [] });
+    jest.mocked(getMyRegistration).mockResolvedValue({ has_meter: false });
     queryClient = createTestQueryClient();
   });
 
@@ -54,9 +49,8 @@ describe('Dashboard smart meter status', () => {
   });
 
   it('shows the claim status when the houses request fails', async () => {
-    await saveClaim();
     jest.mocked(listHouses).mockRejectedValue(new ApiError('INTERNAL_ERROR', 'failed', 500));
-    jest.mocked(getRegistrationStatus).mockResolvedValue(statusReply('DEWA_APPROVAL_PENDING'));
+    jest.mocked(getMyRegistration).mockResolvedValue(myRequest('DEWA_APPROVAL_PENDING'));
 
     await renderDashboard();
 
@@ -80,11 +74,10 @@ describe('Dashboard smart meter status', () => {
   });
 
   it('re-verifies a rejected claim and shows the new status', async () => {
-    await saveClaim();
     jest
-      .mocked(getRegistrationStatus)
-      .mockResolvedValueOnce(statusReply('REJECTED'))
-      .mockResolvedValue(statusReply('DEWA_APPROVAL_PENDING'));
+      .mocked(getMyRegistration)
+      .mockResolvedValueOnce(myRequest('REJECTED'))
+      .mockResolvedValue(myRequest('DEWA_APPROVAL_PENDING'));
     jest.mocked(reverifyMeter).mockResolvedValue({
       registration_id: 'reg-1',
       meter_id: 'MTR-1',
@@ -101,8 +94,7 @@ describe('Dashboard smart meter status', () => {
   });
 
   it('shows why a re-verify failed and allows another try', async () => {
-    await saveClaim();
-    jest.mocked(getRegistrationStatus).mockResolvedValue(statusReply('REJECTED'));
+    jest.mocked(getMyRegistration).mockResolvedValue(myRequest('REJECTED'));
     jest.mocked(reverifyMeter).mockRejectedValue(new ApiError('NETWORK', 'You are offline.'));
 
     await renderDashboard();

@@ -1,24 +1,36 @@
+import type { ApprovalStatus } from '@/features/auth/meter-api';
+
 import { meterCardContent, meterSummaryContent } from './constants';
 import { getMeterCard, getMeterSummary } from './meter-card';
 
-const NOW = new Date('2026-01-01T12:00:00.000Z');
-const registration = {
-  registrationId: 'reg-1',
-  meterId: 'MTR-1',
-  submittedAt: '2026-01-01T11:55:00.000Z',
+const registration = { has_meter: true, registration_id: 'reg-1', meter_id: 'MTR-1' };
+
+const card = (
+  input: Partial<Parameters<typeof getMeterCard>[0]> & { status?: ApprovalStatus } = {},
+) => {
+  const { status, ...rest } = input;
+
+  return getMeterCard({
+    registration: { ...registration, approval_status: status },
+    failed: false,
+    ...rest,
+  });
 };
 
-const card = (input: Partial<Parameters<typeof getMeterCard>[0]>) =>
-  getMeterCard({ registration, statusFailed: false, now: NOW, ...input });
-
 describe('getMeterCard', () => {
-  it('shows nothing while the saved request is loading', () => {
+  it('shows nothing while the request is loading', () => {
     expect(card({ registration: undefined })).toBeUndefined();
   });
 
+  it('says the check failed when the request cannot be loaded', () => {
+    expect(card({ registration: undefined, failed: true })).toBe(meterCardContent.unavailable);
+  });
+
   it('offers to connect when there is no request', () => {
-    expect(card({ registration: null })).toBe(meterCardContent.none);
-    expect(card({ registration: null, housesFailed: true })).toBe(meterCardContent.unknown);
+    const none = { has_meter: false };
+
+    expect(card({ registration: none })).toBe(meterCardContent.none);
+    expect(card({ registration: none, housesFailed: true })).toBe(meterCardContent.unknown);
   });
 
   it.each([
@@ -41,18 +53,8 @@ describe('getMeterCard', () => {
     });
   });
 
-  it('notices a request that waits too long', () => {
-    const old = { ...registration, submittedAt: '2026-01-01T11:00:00.000Z' };
-
-    expect(card({ registration: old, status: 'DEWA_APPROVAL_PENDING' })).toMatchObject({
-      title: meterCardContent.delayed.title,
-      actionType: 'connect',
-    });
-  });
-
-  it('shows checking, then unavailable when the status check fails', () => {
-    expect(card({})?.title).toBe(meterCardContent.checking.title);
-    expect(card({ statusFailed: true })?.title).toBe(meterCardContent.unavailable.title);
+  it('shows checking when the status is missing', () => {
+    expect(card()?.title).toBe(meterCardContent.checking.title);
   });
 
   it('does not claim to be setting up when the houses cannot be loaded', () => {
