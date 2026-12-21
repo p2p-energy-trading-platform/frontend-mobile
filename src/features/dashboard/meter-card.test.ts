@@ -1,7 +1,6 @@
 import type { ApprovalStatus } from '@/features/auth/meter-api';
-
-import { meterCardContent, meterSummaryContent } from './constants';
-import { getMeterCard, getMeterSummary } from './meter-card';
+import { meterCardContent, meterSummaryContent } from '@/features/meter-status/constants';
+import { getMeterCard, getMeterSummary } from '@/features/meter-status/meter-card';
 
 const registration = { has_meter: true, registration_id: 'reg-1', meter_id: 'MTR-1' };
 

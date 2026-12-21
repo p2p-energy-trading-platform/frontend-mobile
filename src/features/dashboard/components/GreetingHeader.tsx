@@ -9,7 +9,8 @@ import { formatDateTime, getGreeting } from '../utils';
 
 type GreetingHeaderProps = {
   name: string;
-  property: string;
+  /** Hidden until the house is loaded. */
+  property?: string;
   meterStatus: string;
   meterOnline: boolean;
 };
@@ -38,7 +39,7 @@ export function GreetingHeader({ name, property, meterStatus, meterOnline }: Gre
       </View>
 
       <View className="flex-row gap-2">
-        <Chip label={property} />
+        {property ? <Chip label={property} /> : null}
         <Chip label={meterStatus} tone={meterOnline ? 'success' : 'neutral'} dot={meterOnline} />
       </View>
     </View>

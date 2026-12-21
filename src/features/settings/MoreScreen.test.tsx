@@ -3,14 +3,14 @@ import { Alert } from 'react-native';
 
 import { endSession } from '@/features/auth/session';
 import { getMyRegistration } from '@/features/auth/meter-api';
-import { listHouses } from '@/features/dashboard/api';
+import { listHouses } from '@/features/meter-status/api';
 import { useAppStore } from '@/store/app-store';
 import { fireEvent, renderWithProviders, screen, waitFor } from '@/test/render';
 
 import MoreScreen from './MoreScreen';
 
 jest.mock('@/features/auth/session', () => ({ endSession: jest.fn() }));
-jest.mock('@/features/dashboard/api', () => ({ listHouses: jest.fn() }));
+jest.mock('@/features/meter-status/api', () => ({ listHouses: jest.fn() }));
 jest.mock('@/features/auth/meter-api', () => ({
   ...jest.requireActual('@/features/auth/meter-api'),
   getMyRegistration: jest.fn(),

@@ -1,85 +1,21 @@
+/** Values the backend does not provide yet stay as sample data. */
 export const dashboardData = {
-  userName: 'Sara',
-  initials: 'SA',
-  unreadCount: 3,
-  property: 'Villa 47 · JLT Zone 4',
-  position: {
-    title: "Today's energy position",
-    badge: 'Surplus',
-    value: '+12.4',
-    unit: 'kWh',
-    stats: [
-      { label: 'Generated', value: '42.6 kWh', highlight: true },
-      { label: 'Consumed', value: '30.2 kWh' },
-      { label: 'Exported', value: '8.4 kWh' },
-      { label: 'Imported', value: '0 kWh' },
-    ],
+  // TODO(api): use the unread count once the gateway has a notifications route.
+  unreadCount: 0,
+
+  // TODO(api): the wallet has its own ticket.
+  wallet: {
+    icon: 'account-balance-wallet',
+    label: 'Sample · wallet balance',
+    value: 'AED 284.50',
   },
 
-  summary: [
-    { key: 'wallet', icon: 'account-balance-wallet', label: 'Wallet balance', value: 'AED 284.50' },
-    { key: 'battery', icon: 'battery-charging-full', label: 'Battery SoC', value: '94%' },
-  ],
-
+  // TODO(api): the gateway has no market price route.
   slot: {
-    label: 'Current 30-min slot',
+    label: 'Sample · current 30-min slot',
     time: '14:30 – 15:00',
     remaining: '18:19 remaining',
     price: 'AED 0.38',
     unit: 'per kWh · zone price',
   },
 } as const;
-
-export const meterCardContent = {
-  none: {
-    title: 'No smart meter connected',
-    message: 'Connect your meter to see your energy data.',
-    action: 'Connect smart meter',
-    actionType: 'connect',
-  },
-  unknown: {
-    title: 'Could not load your smart meter',
-    message: 'If you have not connected a meter yet, you can do it now.',
-    action: 'Connect smart meter',
-    actionType: 'connect',
-  },
-  checking: { title: 'Smart meter', message: 'Checking the approval status…' },
-  pending: {
-    title: 'Waiting for DEWA approval',
-    message: 'This can take a few minutes. The status updates here.',
-  },
-  approved: {
-    title: 'Meter approved',
-    message: 'Setting up your meter. If this does not change in a few minutes, contact support.',
-  },
-  approvedUnknown: {
-    title: 'Meter approved',
-    message: 'Your meter details could not be loaded right now.',
-  },
-  rejected: {
-    title: 'Meter request rejected',
-    message: 'Try again, or use a different meter ID if this one is wrong.',
-    action: 'Try again',
-    actionType: 'reverify',
-    changeMeterLabel: 'Use a different meter ID',
-  },
-  expired: {
-    title: 'Meter request expired',
-    message: 'DEWA did not answer in time.',
-    action: 'Try again',
-    actionType: 'reverify',
-    changeMeterLabel: 'Use a different meter ID',
-  },
-  unavailable: {
-    title: 'Could not check your meter request',
-    message: 'If this continues, send your meter ID again.',
-    action: 'Send again',
-    actionType: 'connect',
-  },
-} as const;
-
-export const meterSummaryContent = {
-  online: 'Connected · meter online',
-  offline: 'Connected · meter offline',
-  loading: 'Checking status…',
-};
