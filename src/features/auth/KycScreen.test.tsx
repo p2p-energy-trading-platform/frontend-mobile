@@ -71,7 +71,12 @@ describe('KycScreen', () => {
     await fillValidForm();
     await fireEvent.press(screen.getByRole('button', { name: kycContent.submit }));
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/smart-meter'));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/smart-meter',
+        params: { flow: 'signup' },
+      }),
+    );
     expect(submitKycWithDocument).toHaveBeenCalledWith(
       { fullName: 'Jane Doe', nicNumber: '199012345678', dateOfBirth: '1995-03-15' },
       NIC_DOCUMENT,
@@ -116,7 +121,12 @@ describe('KycScreen', () => {
 
       await fireEvent.press(screen.getByRole('button', { name: kycContent.submit }));
 
-      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/smart-meter'));
+      await waitFor(() =>
+        expect(router.push).toHaveBeenCalledWith({
+          pathname: '/smart-meter',
+          params: { flow: 'signup' },
+        }),
+      );
       expect(submitKycWithDocument).toHaveBeenCalledWith(
         { fullName: 'Jane Doe', nicNumber: '199012345678', dateOfBirth: '1995-03-15' },
         NIC_DOCUMENT,
@@ -200,7 +210,10 @@ describe('KycScreen', () => {
 
     await fireEvent.press(screen.getByText(kycContent.skip));
 
-    expect(router.push).toHaveBeenCalledWith('/smart-meter');
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/smart-meter',
+      params: { flow: 'signup' },
+    });
   });
 
   it('can be opened again after a rejection', async () => {

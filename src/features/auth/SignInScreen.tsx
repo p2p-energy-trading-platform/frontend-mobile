@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { LabelDivider } from '@/shared/components/ui/LabelDivider';
 import { TextField } from '@/shared/components/ui/TextField';
@@ -23,10 +23,10 @@ export default function SignInScreen() {
   const form = useSignIn();
 
   const handleForgotPassword = () =>
-    Alert.alert(
-      signInContent.forgotPassword,
-      'Password recovery will be available when account services are connected.',
-    );
+    router.push({
+      pathname: '/forgot-password',
+      params: form.email.trim() ? { email: form.email.trim() } : {},
+    });
 
   return (
     <AuthLayout

@@ -4,6 +4,8 @@ import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
+import { useAppStore } from '@/store/app-store';
+import { getAccountInitials } from '@/features/auth/account-display';
 
 import { AppTopBar } from './AppTopBar';
 
@@ -18,6 +20,7 @@ type AppShellProps = PropsWithChildren<{
  */
 export function AppShell({ children, unreadCount = 0, initials }: AppShellProps) {
   const { theme } = useTheme();
+  const user = useAppStore((state) => state.user);
   const router = useRouter();
   const pathname = usePathname();
   const isOpeningRef = useRef(false);
@@ -40,7 +43,8 @@ export function AppShell({ children, unreadCount = 0, initials }: AppShellProps)
       <SafeAreaView edges={['top']} style={{ backgroundColor: theme.surface }}>
         <AppTopBar
           unreadCount={unreadCount}
-          initials={initials}
+          initials={getAccountInitials(user?.name) || initials}
+          accountName={user?.name}
           onPressNotifications={openNotifications}
           onPressAccount={() => router.push('/settings')}
         />

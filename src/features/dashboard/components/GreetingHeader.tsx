@@ -9,11 +9,13 @@ import { formatDateTime, getGreeting } from '../utils';
 
 type GreetingHeaderProps = {
   name: string;
-  property: string;
+  /** Hidden until the house is loaded. */
+  property?: string;
   meterStatus: string;
+  meterOnline: boolean;
 };
 
-export function GreetingHeader({ name, property, meterStatus }: GreetingHeaderProps) {
+export function GreetingHeader({ name, property, meterStatus, meterOnline }: GreetingHeaderProps) {
   const { theme } = useTheme();
   const now = new Date();
 
@@ -37,8 +39,8 @@ export function GreetingHeader({ name, property, meterStatus }: GreetingHeaderPr
       </View>
 
       <View className="flex-row gap-2">
-        <Chip label={property} />
-        <Chip label={meterStatus} tone="success" dot />
+        {property ? <Chip label={property} /> : null}
+        <Chip label={meterStatus} tone={meterOnline ? 'success' : 'neutral'} dot={meterOnline} />
       </View>
     </View>
   );

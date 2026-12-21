@@ -31,6 +31,8 @@ type RequestOptions = {
   body?: unknown;
   /** Send the access token and refresh it once on a 401. Turn off for public endpoints. */
   auth?: boolean;
+  /** Skip refresh and session expiry handling when a 401 is an expected endpoint error. */
+  refreshOnUnauthorized?: boolean;
 };
 
 let onSessionExpired: (() => void) | null = null;
@@ -131,11 +133,11 @@ export function refreshSession(): Promise<boolean> {
 
 export async function apiRequest<T>(
   path: string,
-  { method = 'GET', body, auth = true }: RequestOptions = {},
+  { method = 'GET', body, auth = true, refreshOnUnauthorized = true }: RequestOptions = {},
 ): Promise<T> {
   const first = await send(path, method, body, auth ? await getAccessToken() : null);
 
-  if (first.status !== 401 || !auth) return parse<T>(first);
+  if (first.status !== 401 || !auth || !refreshOnUnauthorized) return parse<T>(first);
 
   if (!(await refreshSession())) {
     onSessionExpired?.();

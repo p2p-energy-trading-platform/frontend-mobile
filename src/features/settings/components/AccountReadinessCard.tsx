@@ -4,17 +4,26 @@ import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';
 import { Icon } from '@/shared/components/ui/Icon';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
+import type { SessionUser } from '@/store/app-store';
 
-import { readinessItems } from '../constants';
 import type { ReadinessStatus } from '../types';
-import { getReadinessProgress } from '../utils';
+import { getReadinessItems, getReadinessProgress } from '../utils';
 
-export function AccountReadinessCard() {
+export function AccountReadinessCard({
+  emailStatus,
+  kycStatus,
+}: {
+  emailStatus: string;
+  kycStatus?: SessionUser['kycStatus'];
+}) {
   const { theme } = useTheme();
-  const { done, total } = getReadinessProgress(readinessItems);
-
-  const toneColor = (tone: ReadinessStatus) =>
-    tone === 'success' ? theme.success : theme.feedback.info.icon;
+  const items = getReadinessItems(emailStatus, kycStatus);
+  const { done, total } = getReadinessProgress(items);
+  const toneColor = (tone: ReadinessStatus) => {
+    if (tone === 'success') return theme.success;
+    if (tone === 'warning') return theme.warning;
+    return theme.feedback.info.icon;
+  };
 
   return (
     <Card compact>
@@ -26,7 +35,7 @@ export function AccountReadinessCard() {
           </AppText>
         </View>
         <View className="flex-row flex-wrap gap-2">
-          {readinessItems.map((item) => {
+          {items.map((item) => {
             const color = toneColor(item.tone);
 
             return (

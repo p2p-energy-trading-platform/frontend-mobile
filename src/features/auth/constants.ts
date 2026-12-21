@@ -12,6 +12,38 @@ export const signInContent = {
   footerAction: 'Create account',
 };
 
+export const forgotPasswordContent = {
+  title: 'Forgot password?',
+  subtitle: "Enter your email address and we'll send you a link to reset your password.",
+  emailLabel: 'Email address',
+  emailPlaceholder: 'you@example.com',
+  submit: 'Send reset link',
+  submitting: 'Sending...',
+  success: 'If an account exists for that email, a password-reset link will be sent.',
+  error: "We couldn't send a reset link. Please try again.",
+  footerPrompt: 'Remember your password?',
+  footerAction: 'Sign in',
+};
+
+export const resetPasswordContent = {
+  title: 'Reset password',
+  subtitle: 'Create a new password for your GridX account.',
+  passwordLabel: 'New password',
+  passwordPlaceholder: 'Enter your new password',
+  confirmationLabel: 'Confirm new password',
+  confirmationPlaceholder: 'Re-enter your new password',
+  passwordHint: 'At least 8 characters, with a letter and a number.',
+  submit: 'Reset password',
+  submitting: 'Resetting...',
+  missingToken: 'This password-reset link is invalid or missing its token.',
+  requestLinkPrompt: 'Link expired or already used?',
+  requestLinkAction: 'Request a new link',
+  error: "We couldn't reset your password. Please try again.",
+  success: 'Your password has been reset. You can now sign in.',
+  footerPrompt: 'Remember your password?',
+  footerAction: 'Sign in',
+};
+
 /** Steps in the sign-up flow: account, verify email, KYC, smart meter. */
 export const AUTH_TOTAL_STEPS = 4;
 
@@ -94,33 +126,23 @@ export const KYC_DOCUMENTS = [
   { key: 'nic', title: 'NIC ID', description: 'Name and ID number visible' },
 ] as const;
 
+/** The same limit as the web app and the gateway. */
+export const METER_ID_MAX_LENGTH = 100;
+
 export const smartMeterContent = {
   title: 'Connect your smart meter',
   subtitle:
-    'Link your DEWA meter for real-time generation and usage data. You can also do this later in Settings.',
-  meterTypeLabel: 'Meter type',
-  serialLabel: 'Meter serial number',
-  serialPlaceholder: 'e.g. DEWA-2024-XXXXXXXX',
-  serialHint: 'Found on the front of your meter or in your DEWA account.',
-  zoneLabel: 'Grid zone',
-  zonePlaceholder: 'Select your zone',
-  testTitle: 'Connection test',
-  testDescription: 'Check your meter is reachable',
-  testAction: 'Test',
-  testNotice: 'Meter connection tests will be available when meter services are connected.',
-  submit: 'Save and enter GridX',
-  skip: 'Skip for now, connect meter later in Settings',
+    'Link your DEWA meter for real-time generation and usage data. You can also do this later from Profile.',
+  meterIdLabel: 'Smart meter ID',
+  meterIdPlaceholder: 'e.g. meter-grid01-house0001',
+  meterIdHint: 'Enter it exactly as shown, including capital and small letters.',
+  meterIdError: 'Enter your smart meter ID',
+  confirmTitle: 'Check your meter ID',
+  confirmWarning: 'If a wrong ID is approved, you may not be able to connect another meter.',
+  confirmCancel: 'Edit',
+  confirmSend: 'Send request',
+  alreadyLinked: 'This meter is already linked to another account.',
+  submit: 'Send for approval',
+  submitting: 'Sending…',
+  skip: 'Skip for now, connect your meter later from Profile',
 };
-
-export const METER_TYPES = [
-  { value: 'advanced', title: 'DEWA Advanced', description: 'Smart AMI meter', icon: 'speed' },
-  { value: 'standard', title: 'DEWA Standard', description: 'Older digital meter', icon: 'plug' },
-] as const;
-
-// TODO(api): load the grid zones from the backend once the endpoint exists.
-export const GRID_ZONE_OPTIONS = [
-  { label: 'Zone A', value: 'A' },
-  { label: 'Zone B', value: 'B' },
-  { label: 'Zone C', value: 'C' },
-  { label: 'Zone D', value: 'D' },
-] as const;

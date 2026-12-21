@@ -56,15 +56,3 @@ export type KycErrors = {
   dateOfBirth?: string;
   documents?: string;
 };
-
-export type MeterType = 'advanced' | 'standard';
-
-export type SmartMeterValues = {
-  serial: string;
-  zone: string;
-};
-
-export type SmartMeterErrors = {
-  serial?: string;
-  zone?: string;
-};

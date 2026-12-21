@@ -1,4 +1,4 @@
-import { KYC_ALLOWED_MIME_TYPES, KYC_MAX_FILE_SIZE_MB } from './constants';
+import { KYC_ALLOWED_MIME_TYPES, KYC_MAX_FILE_SIZE_MB, METER_ID_MAX_LENGTH } from './constants';
 import type {
   KycErrors,
   KycValues,
@@ -7,8 +7,6 @@ import type {
   SignInValues,
   SignUpErrors,
   SignUpValues,
-  SmartMeterErrors,
-  SmartMeterValues,
 } from './types';
 
 export function toIsoDate(value: string): string | undefined {
@@ -223,22 +221,13 @@ export function getKycErrors({ fullName, nic, dateOfBirth, documents }: KycValue
   return errors;
 }
 
-/** Meter serials are letters, digits and dashes, e.g. "DEWA-2024-00012345". */
-export function isValidMeterSerial(value: string) {
-  return /^[A-Z0-9][A-Z0-9-]{5,29}$/.test(value.trim().toUpperCase());
+/** Like the web app, only the spaces around the ID are removed. */
+export function normalizeMeterId(value: string) {
+  return value.trim();
 }
 
-/** Returns an error message per invalid smart meter field; an empty object means the form is valid. */
-export function getSmartMeterErrors({ serial, zone }: SmartMeterValues): SmartMeterErrors {
-  const errors: SmartMeterErrors = {};
+export function isValidMeterId(value: string) {
+  const { length } = normalizeMeterId(value);
 
-  if (!isValidMeterSerial(serial)) {
-    errors.serial = 'Enter a valid meter serial number';
-  }
-
-  if (!zone) {
-    errors.zone = 'Select your grid zone';
-  }
-
-  return errors;
+  return length >= 1 && length <= METER_ID_MAX_LENGTH;
 }

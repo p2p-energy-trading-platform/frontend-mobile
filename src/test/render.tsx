@@ -12,7 +12,8 @@ export function createTestQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
-      mutations: { retry: false },
+      // without gcTime, a finished mutation leaves a timer that stops Jest from closing
+      mutations: { retry: false, gcTime: Infinity },
     },
   });
 }
