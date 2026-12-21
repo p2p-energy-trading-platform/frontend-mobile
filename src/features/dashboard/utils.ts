@@ -1,5 +1,5 @@
-import { formatKwh, NO_VALUE } from '@/features/energy/live-data';
 import type { EnergyTotals, MeterReading } from '@/features/iot/api';
+import { formatKwh, NO_VALUE } from '@/features/iot/presentation';
 import { formatAmount } from '@/shared/utils/format';
 
 export function getGreeting(date = new Date()) {
