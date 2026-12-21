@@ -59,6 +59,15 @@ describe('buildTimeSeries', () => {
     expect(result.axis).toEqual(['1 Nov', '11 Nov', '21 Nov', '30 Nov']);
     expect(result.peak).toMatchObject({ value: 2.5, index: 0 });
   });
+
+  it('labels the end of a running day as 24:00, because the chart spans the whole day', () => {
+    const now = new Date('2026-11-09T06:00:00Z');
+    const range = getEnergyRange('day', new Date(2026, 10, 9), now);
+    const result = buildTimeSeries([], range, now);
+
+    expect(result.axis).toEqual(['00:00', '08:00', '16:00', '24:00']);
+    expect(result.pointCount).toBe(48);
+  });
 });
 
 describe('live totals and status', () => {

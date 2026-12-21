@@ -113,7 +113,7 @@ export function buildTimeSeries(
   return {
     series: { generated, consumed, exported },
     pointCount: total,
-    axis: range.isCurrent && range.period === 'day' ? [...axis.slice(0, 3), 'Now'] : axis,
+    axis,
     peak: {
       value: max,
       index,
