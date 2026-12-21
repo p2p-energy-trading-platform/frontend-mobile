@@ -14,10 +14,11 @@ export type MeterClaimResponse = {
   message: string;
 };
 
-export type RegistrationStatusResponse = {
-  registration_id: string;
-  meter_id: string;
-  approval_status: ApprovalStatus;
+export type MyRegistrationResponse = {
+  has_meter: boolean;
+  registration_id?: string;
+  meter_id?: string;
+  approval_status?: ApprovalStatus;
 };
 
 export type MeterReverifyResponse = {
@@ -43,16 +44,19 @@ export function claimMeter(meterId: string) {
   });
 }
 
-export function getRegistrationStatus(registrationId: string) {
-  return apiRequest<RegistrationStatusResponse>(
-    `/api/v1/registration/status/${encodeURIComponent(registrationId)}`,
-  );
-}
-
 /** Sends a rejected or expired registration to DEWA again. The meter ID cannot be changed. */
 export function reverifyMeter(registrationId: string, meterId: string) {
   return apiRequest<MeterReverifyResponse>('/api/v1/registration/reverify', {
     method: 'POST',
     body: { registration_id: registrationId, meter_id: meterId },
   });
+}
+
+export function myRegistrationQueryKey(userId: string | undefined) {
+  return ['meter-registration', userId] as const;
+}
+
+/** The signed-in user's latest meter request. */
+export function getMyRegistration() {
+  return apiRequest<MyRegistrationResponse>('/api/v1/registration/me');
 }

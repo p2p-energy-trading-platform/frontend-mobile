@@ -1,11 +1,7 @@
-import type { ApprovalStatus } from '@/features/auth/meter-api';
-import type { MeterRegistration } from '@/features/auth/meter-storage';
+import type { MyRegistrationResponse } from '@/features/auth/meter-api';
 
 import type { House } from './api';
 import { meterCardContent, meterSummaryContent } from './constants';
-
-/** The IoT service stops asking DEWA after 10 minutes; one extra minute covers delays. */
-const PENDING_LIMIT_MS = 11 * 60_000;
 
 export type MeterCardState = {
   title: string;
@@ -17,36 +13,31 @@ export type MeterCardState = {
 };
 
 type MeterCardInput = {
-  /** `undefined` while loading, `null` when this phone has sent no claim. */
-  registration: MeterRegistration | null | undefined;
-  status?: ApprovalStatus;
-  statusFailed: boolean;
+  /** `undefined` while loading or when it could not be loaded. */
+  registration: MyRegistrationResponse | undefined;
+  failed: boolean;
   housesFailed?: boolean;
-  now?: Date;
 };
 
 /** What to tell a user who has no house yet. */
 export function getMeterCard({
   registration,
-  status,
-  statusFailed,
+  failed,
   housesFailed = false,
-  now = new Date(),
 }: MeterCardInput): MeterCardState | undefined {
-  if (registration === undefined) return undefined;
+  if (!registration) return failed ? meterCardContent.unavailable : undefined;
 
-  if (registration === null) return housesFailed ? meterCardContent.unknown : meterCardContent.none;
+  if (!registration.has_meter)
+    return housesFailed ? meterCardContent.unknown : meterCardContent.none;
 
-  const { meterId, submittedAt } = registration;
-  const withId = (card: MeterCardState) => ({ ...card, message: `${meterId}\n${card.message}` });
+  const withId = (card: MeterCardState) => ({
+    ...card,
+    message: `${registration.meter_id ?? ''}\n${card.message}`,
+  });
 
-  switch (status) {
+  switch (registration.approval_status) {
     case 'DEWA_APPROVAL_PENDING':
-      return withId(
-        now.getTime() - Date.parse(submittedAt) > PENDING_LIMIT_MS
-          ? meterCardContent.delayed
-          : meterCardContent.pending,
-      );
+      return withId(meterCardContent.pending);
 
     case 'APPROVED':
       return withId(housesFailed ? meterCardContent.approvedUnknown : meterCardContent.approved);
@@ -58,7 +49,7 @@ export function getMeterCard({
       return withId(meterCardContent.expired);
 
     default:
-      return withId(statusFailed ? meterCardContent.unavailable : meterCardContent.checking);
+      return withId(meterCardContent.checking);
   }
 }
 

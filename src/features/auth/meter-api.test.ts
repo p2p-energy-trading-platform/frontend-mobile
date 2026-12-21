@@ -1,6 +1,6 @@
 import { saveAuthTokens } from '@/lib/auth-token-store';
 
-import { reverifyMeter } from './meter-api';
+import { getMyRegistration, reverifyMeter } from './meter-api';
 import { isValidMeterId, normalizeMeterId } from './utils';
 
 describe('reverifyMeter', () => {
@@ -31,5 +31,28 @@ describe('meter ID rule', () => {
     expect(isValidMeterId(` ${'a'.repeat(100)} `)).toBe(true);
     expect(isValidMeterId('a'.repeat(101))).toBe(false);
     expect(isValidMeterId('   ')).toBe(false);
+  });
+});
+
+describe('getMyRegistration', () => {
+  it('loads the signed-in user registration from the API', async () => {
+    const body = {
+      has_meter: true,
+      registration_id: 'reg-1',
+      meter_id: 'meter-grid01-house0001',
+      approval_status: 'DEWA_APPROVAL_PENDING',
+    };
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValue({ ok: true, status: 200, json: async () => body });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    await saveAuthTokens({ accessToken: 'access', refreshToken: 'refresh' });
+
+    await expect(getMyRegistration()).resolves.toEqual(body);
+
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe('http://localhost:8000/api/v1/registration/me');
+    expect(options.method).toBe('GET');
+    expect(options.headers).toMatchObject({ Authorization: 'Bearer access' });
   });
 });
