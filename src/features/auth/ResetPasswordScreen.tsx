@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { useRouter } from 'expo-router';
 
 import { PasswordField } from './components/PasswordField';
 import { AuthButton } from './components/AuthButton';
@@ -8,11 +9,13 @@ import { AuthLayout } from './components/AuthLayout';
 import { AuthMessage } from './components/AuthMessage';
 import { IconBadge } from './components/IconBadge';
 import { LogoMark } from './components/LogoMark';
+import { PromptLink } from './components/PromptLink';
 import { resetPasswordContent } from './constants';
 import { useResetPassword } from './password-reset-hooks';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 
 export default function ResetPasswordScreen() {
+  const router = useRouter();
   const goBack = useGoBack();
   const form = useResetPassword();
 
@@ -68,6 +71,13 @@ export default function ResetPasswordScreen() {
 
           <AuthMessage message={form.token ? undefined : resetPasswordContent.missingToken} />
           <AuthMessage message={form.formError} />
+          {(!form.token || form.formError) && (
+            <PromptLink
+              prompt={resetPasswordContent.requestLinkPrompt}
+              actionLabel={resetPasswordContent.requestLinkAction}
+              onAction={() => router.push('/forgot-password')}
+            />
+          )}
           <AuthButton
             title={form.submitting ? resetPasswordContent.submitting : resetPasswordContent.submit}
             disabled={!form.token || form.submitting}

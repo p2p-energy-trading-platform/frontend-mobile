@@ -36,6 +36,8 @@ export const resetPasswordContent = {
   submit: 'Reset password',
   submitting: 'Resetting...',
   missingToken: 'This password-reset link is invalid or missing its token.',
+  requestLinkPrompt: 'Link expired or already used?',
+  requestLinkAction: 'Request a new link',
   error: "We couldn't reset your password. Please try again.",
   success: 'Your password has been reset. You can now sign in.',
   footerPrompt: 'Remember your password?',

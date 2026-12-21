@@ -5,6 +5,7 @@ import { fireEvent, renderWithProviders, screen, waitFor } from '@/test/render';
 import { resetPassword } from './api';
 import { resetPasswordContent } from './constants';
 import ResetPasswordScreen from './ResetPasswordScreen';
+import { ApiError } from '@/lib/api-client';
 
 jest.mock('./api', () => ({
   requestPasswordReset: jest.fn(),
@@ -23,6 +24,39 @@ describe('ResetPasswordScreen', () => {
     expect(screen.getByText(resetPasswordContent.missingToken)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: resetPasswordContent.submit })).toBeDisabled();
     expect(resetPassword).not.toHaveBeenCalled();
+
+    await fireEvent.press(
+      screen.getByRole('link', { name: resetPasswordContent.requestLinkAction }),
+    );
+    expect(router.push).toHaveBeenCalledWith('/forgot-password');
+  });
+
+  it('offers a new reset link when the submitted token has expired or was already used', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ token: 'expired-token' });
+    jest
+      .mocked(resetPassword)
+      .mockRejectedValue(
+        new ApiError('BAD_REQUEST', 'This reset link has expired or was already used.', 400),
+      );
+
+    await renderWithProviders(<ResetPasswordScreen />);
+    await fireEvent.changeText(
+      screen.getByLabelText(resetPasswordContent.passwordLabel),
+      'NewPass123',
+    );
+    await fireEvent.changeText(
+      screen.getByLabelText(resetPasswordContent.confirmationLabel),
+      'NewPass123',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: resetPasswordContent.submit }));
+
+    expect(
+      await screen.findByText('This reset link has expired or was already used.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole('link', { name: resetPasswordContent.requestLinkAction }),
+    );
+    expect(router.push).toHaveBeenCalledWith('/forgot-password');
   });
 
   it('validates matching passwords, resets successfully, then returns to sign in', async () => {

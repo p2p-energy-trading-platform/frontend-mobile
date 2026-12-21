@@ -3,6 +3,7 @@ import { fireEvent, renderWithProviders, screen, waitFor } from '@/test/render';
 import { requestPasswordReset } from './api';
 import { forgotPasswordContent } from './constants';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
+import { ApiError } from '@/lib/api-client';
 
 jest.mock('./api', () => ({
   requestPasswordReset: jest.fn(),
@@ -38,5 +39,24 @@ describe('ForgotPasswordScreen', () => {
       expect(requestPasswordReset).toHaveBeenCalledWith('name@example.com');
     });
     expect(await screen.findByText(forgotPasswordContent.success)).toBeOnTheScreen();
+  });
+
+  it('shows a connection error when requesting a reset link fails', async () => {
+    jest
+      .mocked(requestPasswordReset)
+      .mockRejectedValue(
+        new ApiError('NETWORK', 'Could not reach GridX. Check your connection and try again.'),
+      );
+
+    await renderWithProviders(<ForgotPasswordScreen />);
+    await fireEvent.changeText(
+      screen.getByLabelText(forgotPasswordContent.emailLabel),
+      'name@example.com',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: forgotPasswordContent.submit }));
+
+    expect(
+      await screen.findByText('Could not reach GridX. Check your connection and try again.'),
+    ).toBeOnTheScreen();
   });
 });
