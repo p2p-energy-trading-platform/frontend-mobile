@@ -101,6 +101,24 @@ Type check.
 npm run typecheck
 ```
 
+## Maestro E2E smoke tests
+
+The Maestro smoke flows run on an Android emulator or iOS simulator with the native GridX app installed. Install the [Maestro CLI](https://maestro.mobile.dev/getting-started/installing-maestro), configure the required environment variables, and build/install the app for your target platform:
+
+```bash
+npx expo run:android
+# or, on macOS
+npx expo run:ios
+```
+
+With the emulator or simulator running and the app installed, run both smoke flows:
+
+```bash
+npm run test:e2e:maestro
+```
+
+The flows in `.maestro/flows` verify that the signed-out app launches and can open the Sign in and Create account screens. Each flow clears app state before launch.
+
 ---
 
 # Environment Variables

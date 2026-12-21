@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
+import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 
 import { ORDERS_PAGE_SIZE, orderStatusOptions } from '../constants';
@@ -27,6 +28,7 @@ export function OrdersTab() {
   // it is kept after closing so the content doesn't blank out while the sheet slides away
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [cancelId, setCancelId] = useState<string | null>(null);
   const selected = items.find((order) => order.id === selectedId) ?? null;
 
   const filtered = useMemo(
@@ -47,14 +49,12 @@ export function OrdersTab() {
   };
 
   const handleCancel = (target: OrderRecord) => {
-    Alert.alert('Cancel order', `Cancel order ${target.id}?`, [
-      { text: 'Keep order', style: 'cancel' },
-      {
-        text: 'Cancel order',
-        style: 'destructive',
-        onPress: () => cancelOrder(target.id),
-      },
-    ]);
+    setCancelId(target.id);
+  };
+
+  const confirmCancel = () => {
+    if (cancelId) cancelOrder(cancelId);
+    setCancelId(null);
   };
 
   return (
@@ -104,6 +104,17 @@ export function OrdersTab() {
         title={selected ? `Order ${selected.id}` : ''}
         rows={selected ? orderDetailRows(selected) : []}
         onClose={() => setDetailsOpen(false)}
+      />
+
+      <ConfirmDialog
+        visible={cancelId !== null}
+        title="Cancel order"
+        message={cancelId ? `Cancel order ${cancelId}?` : ''}
+        confirmLabel="Cancel order"
+        cancelLabel="Keep order"
+        destructive
+        onCancel={() => setCancelId(null)}
+        onConfirm={confirmCancel}
       />
     </View>
   );
