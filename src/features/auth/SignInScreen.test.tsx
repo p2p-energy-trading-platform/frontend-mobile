@@ -108,12 +108,15 @@ describe('SignInScreen', () => {
     expect(useAppStore.getState().isAuthenticated).toBe(false);
   });
 
-  it('does not show a non-functional remember-me checkbox and toggles password visibility', async () => {
+  it('routes to password recovery and toggles password visibility', async () => {
     await renderWithProviders(<SignInScreen />);
 
     expect(screen.queryByRole('checkbox', { name: /remember me/i })).toBeNull();
 
     expect(screen.getByLabelText('Password').props.secureTextEntry).toBe(true);
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Forgot password?' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/forgot-password', params: {} });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Show password' }));
     expect(screen.getByLabelText('Password').props.secureTextEntry).toBe(false);
