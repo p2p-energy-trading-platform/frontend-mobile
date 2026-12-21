@@ -6,19 +6,13 @@ import type {
   StorageAssetReading,
 } from '@/features/iot/api';
 import { BUCKET_MS, type EnergyRange } from '@/features/iot/ranges';
+import { formatKwh, formatLastSeen, NO_VALUE } from '@/features/iot/presentation';
 import { formatAmount } from '@/shared/utils/format';
 
 import type { BalanceSource, Device, TimeSeries } from './types';
 
-/** Shown when the backend has no value yet. */
-export const NO_VALUE = '—';
-
 const MINUTE_MS = 60_000;
 const IDLE_KW = 0.05;
-
-export function formatKwh(value?: number) {
-  return value === undefined ? NO_VALUE : `${formatAmount(value, 1)} kWh`;
-}
 
 /* ---------- Time series ---------- */
 
@@ -61,7 +55,9 @@ function formatPeakTime(instant: number, range: EnergyRange) {
 
 export type TimeSeriesView = {
   series: TimeSeries;
-  /** Four labels, evenly spaced from the start to the end of the data. */
+  /** Total buckets in the selected period, including future buckets in a running period. */
+  pointCount: number;
+  /** Four labels, evenly spaced across the selected period. */
   axis: string[];
   /** The highest solar output. `label` is empty when nothing was generated. */
   peak: { value: number; index: number; label: string };
@@ -102,9 +98,8 @@ export function buildTimeSeries(
     hasData = true;
   }
 
-  const span = count * width;
   const axis = [0, 1, 2, 3].map((step) => {
-    const instant = from + (span * step) / 3;
+    const instant = from + ((end - from) * step) / 3;
 
     // the end of a day is 24:00, not 00:00 of the next day
     if (step === 3 && range.period === 'day') return '24:00';
@@ -117,6 +112,7 @@ export function buildTimeSeries(
 
   return {
     series: { generated, consumed, exported },
+    pointCount: total,
     axis: range.isCurrent && range.period === 'day' ? [...axis.slice(0, 3), 'Now'] : axis,
     peak: {
       value: max,
@@ -143,6 +139,7 @@ export function getSolarCard(summary?: EnergySummary) {
   return {
     title: 'Solar generation',
     badge,
+    badgeTone: net !== undefined && net > 0 ? ('success' as const) : ('neutral' as const),
     value: totals ? formatAmount(totals.generatedKwh, 1) : NO_VALUE,
     unit: 'kWh',
     stats: [
@@ -220,20 +217,6 @@ export function getBalance(summary?: EnergySummary) {
 
 /* ---------- Devices ---------- */
 
-export function formatLastSeen(iso: string | undefined, now = new Date()) {
-  if (!iso) return 'No data yet';
-
-  const minutes = Math.floor((now.getTime() - Date.parse(iso)) / MINUTE_MS);
-
-  if (Number.isNaN(minutes)) return 'No data yet';
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes} min ago`;
-
-  const hours = Math.floor(minutes / 60);
-
-  return hours < 24 ? `${hours} h ago` : `${Math.floor(hours / 24)} d ago`;
-}
-
 function formatSignedKw(value: number) {
   const sign = value > IDLE_KW ? '+' : value < -IDLE_KW ? '-' : '';
 
@@ -272,11 +255,13 @@ export function getLiveDevices(
       tone: 'warning',
       value: reading ? formatSignedKw(reading.solarKw) : NO_VALUE,
       unit: 'kW',
-      activity: !reading
-        ? 'Waiting for data'
-        : reading.solarKw > IDLE_KW
-          ? 'Generating'
-          : 'Not generating',
+      activity: !meterOnline
+        ? 'Meter offline'
+        : !reading
+          ? 'Waiting for data'
+          : reading.solarKw > IDLE_KW
+            ? 'Generating'
+            : 'Not generating',
       health: 'good',
       lastSeen,
       control: 'monitoring',
@@ -305,7 +290,13 @@ export function getLiveDevices(
       tone: isBattery ? 'accent' : 'purple',
       value: live ? formatSignedKw(live.powerKw) : NO_VALUE,
       unit: 'kW',
-      activity: !live ? 'Waiting for data' : unplugged ? 'Not plugged in' : storageActivity(live),
+      activity: !meterOnline
+        ? 'Meter offline'
+        : !live
+          ? 'Waiting for data'
+          : unplugged
+            ? 'Not plugged in'
+            : storageActivity(live),
       stateOfCharge: live ? Math.round(live.socPct) : undefined,
       health: 'good',
       lastSeen,
