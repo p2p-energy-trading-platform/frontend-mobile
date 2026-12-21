@@ -12,17 +12,18 @@ type LiveReadingCardProps = {
   reading: MeterReading;
   /** For example "Just now". */
   updated: string;
+  online: boolean;
 };
 
 /** The latest meter reading: what the house makes, uses and exchanges with the grid. */
-export function LiveReadingCard({ reading, updated }: LiveReadingCardProps) {
+export function LiveReadingCard({ reading, updated, online }: LiveReadingCardProps) {
   const { theme } = useTheme();
 
   return (
     <Card>
       <View className="gap-3">
         <View className="flex-row items-center justify-between">
-          <AppText preset="bodySemibold">Live now</AppText>
+          <AppText preset="bodySemibold">{online ? 'Live now' : 'Last reading'}</AppText>
 
           <AppText preset="caption" tone="textSecondary">
             Updated {updated.toLowerCase()}

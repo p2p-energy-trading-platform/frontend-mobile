@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
-import { formatLastSeen } from '@/features/energy/live-data';
+import { formatLastSeen } from '@/features/iot/presentation';
 import { useEnergySummary, useLatestReading } from '@/features/iot/hooks';
 import { StateCard, liveDataContent } from '@/features/iot/components/StateCard';
 import { getTodayRange } from '@/features/iot/ranges';
@@ -14,12 +14,12 @@ import { CurrentSlotCard } from './components/CurrentSlotCard';
 import { EnergyPositionCard } from './components/EnergyPositionCard';
 import { GreetingHeader } from './components/GreetingHeader';
 import { LiveReadingCard } from './components/LiveReadingCard';
-import { MeterStatusCard } from './components/MeterStatusCard';
 import { QuickActions } from './components/QuickActions';
 import { SummaryCard } from './components/SummaryCard';
 import { dashboardData } from './constants';
-import { getMeterSummary } from './meter-card';
-import { useMeterStatus } from './use-meter-status';
+import { getMeterSummary } from '@/features/meter-status/meter-card';
+import { useMeterStatus } from '@/features/meter-status/use-meter-status';
+import { MeterStatusCard } from '@/features/meter-status/components/MeterStatusCard';
 import { getBatterySoc, getEnergyPosition, getFirstName } from './utils';
 
 export default function DashboardScreen() {
@@ -57,7 +57,11 @@ export default function DashboardScreen() {
   if (house) {
     if (reading.data) {
       live = (
-        <LiveReadingCard reading={reading.data} updated={formatLastSeen(reading.data.measuredAt)} />
+        <LiveReadingCard
+          reading={reading.data}
+          updated={formatLastSeen(reading.data.measuredAt)}
+          online={house?.meterStatus === 'online'}
+        />
       );
     } else if (reading.data === null) {
       live = (
