@@ -4,8 +4,8 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { getAccountInitials, getAccountName } from '@/features/auth/account-display';
 import { useSignOut } from '@/features/auth/use-sign-out';
-import { getMeterSummary } from '@/features/dashboard/meter-card';
-import { useMeterStatus } from '@/features/dashboard/use-meter-status';
+import { getMeterSummary } from '@/features/meter-status/meter-card';
+import { useMeterStatus } from '@/features/meter-status/use-meter-status';
 
 import { AppText } from '@/shared/components/ui/AppText';
 import { Card } from '@/shared/components/ui/Card';

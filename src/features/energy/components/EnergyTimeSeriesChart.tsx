@@ -17,9 +17,14 @@ const MIN_Y_MAX = 2;
 type EnergyTimeSeriesChartProps = {
   series: TimeSeries;
   peakIndex: number;
+  pointCount: number;
 };
 
-export function EnergyTimeSeriesChart({ series, peakIndex }: EnergyTimeSeriesChartProps) {
+export function EnergyTimeSeriesChart({
+  series,
+  peakIndex,
+  pointCount,
+}: EnergyTimeSeriesChartProps) {
   const { theme } = useTheme();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const { width, height } = size;
@@ -37,13 +42,13 @@ export function EnergyTimeSeriesChart({ series, peakIndex }: EnergyTimeSeriesCha
 
   const toPoints = (values: number[]): Point[] =>
     values.map((v, i) => ({
-      x: (i / (values.length - 1)) * width,
+      x: pointCount === 1 ? width / 2 : (i / (pointCount - 1)) * width,
       y: plotBottom - (v / yMax) * (plotBottom - PLOT_TOP),
     }));
 
   const [exportedColor, , generatedColor, consumedColor] = theme.chart;
 
-  if (width === 0 || height === 0 || series.generated.length < 2) {
+  if (width === 0 || height === 0 || series.generated.length === 0) {
     return <View onLayout={onLayout} style={{ flex: 1, minHeight: MIN_HEIGHT }} />;
   }
 
@@ -100,6 +105,14 @@ export function EnergyTimeSeriesChart({ series, peakIndex }: EnergyTimeSeriesCha
 
         {/* exported */}
         <Path d={smoothPath(exported)} stroke={exportedColor} strokeWidth={2} fill="none" />
+
+        {series.generated.length === 1 ? (
+          <>
+            <Circle cx={generated[0]?.x} cy={generated[0]?.y} r={3} fill={generatedColor} />
+            <Circle cx={consumed[0]?.x} cy={consumed[0]?.y} r={3} fill={consumedColor} />
+            <Circle cx={exported[0]?.x} cy={exported[0]?.y} r={3} fill={exportedColor} />
+          </>
+        ) : null}
 
         {/* peak marker */}
         <Line

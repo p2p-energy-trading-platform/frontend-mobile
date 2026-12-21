@@ -11,6 +11,7 @@ import { EnergyTimeSeriesChart } from './EnergyTimeSeriesChart';
 
 type EnergyTimeSeriesCardProps = {
   series: TimeSeries;
+  pointCount: number;
   /** The highest solar output. `label` is empty when nothing was generated. */
   peak: { value: number; index: number; label: string };
   axis: readonly string[];
@@ -21,6 +22,7 @@ type EnergyTimeSeriesCardProps = {
 
 export function EnergyTimeSeriesCard({
   series,
+  pointCount,
   peak,
   axis,
   legend,
@@ -57,7 +59,7 @@ export function EnergyTimeSeriesCard({
           </AppText>
         </View>
 
-        <EnergyTimeSeriesChart series={series} peakIndex={peak.index} />
+        <EnergyTimeSeriesChart series={series} peakIndex={peak.index} pointCount={pointCount} />
 
         <View className="flex-row justify-between">
           {axis.map((label) => (

@@ -11,6 +11,7 @@ type Stat = { label: string; value: string };
 type SolarGenerationCardProps = {
   title: string;
   badge?: string;
+  badgeTone?: 'neutral' | 'success';
   value: string;
   unit: string;
   stats: readonly Stat[];
@@ -19,6 +20,7 @@ type SolarGenerationCardProps = {
 export function SolarGenerationCard({
   title,
   badge,
+  badgeTone = 'neutral',
   value,
   unit,
   stats,
@@ -40,7 +42,7 @@ export function SolarGenerationCard({
             {title}
           </AppText>
 
-          {badge ? <Chip label={badge} tone="success" semibold /> : null}
+          {badge ? <Chip label={badge} tone={badgeTone} semibold /> : null}
         </View>
 
         <View className="flex-row items-end gap-1.5 pb-1">

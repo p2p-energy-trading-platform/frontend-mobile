@@ -2,8 +2,8 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { MeterStatusCard } from '@/features/dashboard/components/MeterStatusCard';
-import { useMeterStatus } from '@/features/dashboard/use-meter-status';
+import { MeterStatusCard } from '@/features/meter-status/components/MeterStatusCard';
+import { useMeterStatus } from '@/features/meter-status/use-meter-status';
 import {
   useEnergySeries,
   useEnergySummary,
@@ -19,7 +19,7 @@ import { AssetsPanel } from './components/AssetsPanel';
 import { EnergyControls, type EnergyView } from './components/EnergyControls';
 import { EnergyPanels } from './components/EnergyPanels';
 import { SolarGenerationCard } from './components/SolarGenerationCard';
-import { energyHeader, placeholderDevices } from './constants';
+import { energyHeader } from './constants';
 import { getLiveDevices, getSolarCard } from './live-data';
 import type { Period } from './utils';
 
@@ -43,10 +43,7 @@ export default function EnergyScreen() {
   const reading = useLatestReading(houseId);
 
   const devices = useMemo(
-    () => [
-      ...(details.data ? getLiveDevices(details.data, reading.data) : []),
-      ...placeholderDevices,
-    ],
+    () => (details.data ? getLiveDevices(details.data, reading.data) : []),
     [details.data, reading.data],
   );
 
@@ -144,7 +141,8 @@ export default function EnergyScreen() {
           <AssetsPanel
             devices={devices}
             loading={details.isPending}
-            failed={details.isError || reading.isError}
+            failed={details.isError && !details.data}
+            refreshFailed={details.isError || reading.isError}
             onRetry={() => {
               void details.refetch();
               void reading.refetch();

@@ -3,21 +3,15 @@ import { View } from 'react-native';
 
 import type { EnergySeries, EnergySummary } from '@/features/iot/api';
 import { StateCard, liveDataContent } from '@/features/iot/components/StateCard';
+import { formatKwh } from '@/features/iot/presentation';
 import type { EnergyRange } from '@/features/iot/ranges';
 import { FilterChips } from '@/shared/components/ui/FilterChips';
 
-import {
-  insights,
-  panelOptions,
-  timeSeriesLegend,
-  usageCategories,
-  usageTotal,
-} from '../constants';
+import { panelOptions, timeSeriesLegend } from '../constants';
 import { buildTimeSeries, getBalance } from '../live-data';
 
 import { EnergyBalanceCard } from './EnergyBalanceCard';
 import { EnergyTimeSeriesCard } from './EnergyTimeSeriesCard';
-import { InsightsSection } from './InsightsSection';
 import { UsageByCategoryCard } from './UsageByCategoryCard';
 
 type EnergyPanel = (typeof panelOptions)[number]['value'];
@@ -52,7 +46,7 @@ function PanelState({ query }: { query: QueryState<unknown> }) {
 
 /**
  * Filter chips + the one panel they select (Figma: "Filters" + "Panel").
- * Time series and Balance are live. Usage and Insights have no backend data yet.
+ * Time series, balance and period totals are live. Category breakdowns and insights are not.
  */
 export function EnergyPanels({ range, series, summary }: EnergyPanelsProps) {
   const [panel, setPanel] = useState<EnergyPanel>('timeSeries');
@@ -80,6 +74,7 @@ export function EnergyPanels({ range, series, summary }: EnergyPanelsProps) {
           ) : (
             <EnergyTimeSeriesCard
               series={timeSeries.series}
+              pointCount={timeSeries.pointCount}
               peak={timeSeries.peak}
               axis={timeSeries.axis}
               legend={timeSeriesLegend}
@@ -97,10 +92,24 @@ export function EnergyPanels({ range, series, summary }: EnergyPanelsProps) {
         ) : null}
 
         {panel === 'usage' ? (
-          <UsageByCategoryCard total={usageTotal} categories={usageCategories} fill />
+          summary.data ? (
+            <UsageByCategoryCard
+              total={`Total ${formatKwh(summary.data.totals.consumedKwh)}`}
+              categories={[]}
+              emptyMessage="Category-level usage data is not available yet."
+              fill
+            />
+          ) : (
+            <PanelState query={summary} />
+          )
         ) : null}
 
-        {panel === 'insights' ? <InsightsSection insights={insights} fill /> : null}
+        {panel === 'insights' ? (
+          <StateCard
+            title="Insights are not available yet"
+            message="Insights will appear when the energy service provides them."
+          />
+        ) : null}
       </View>
     </View>
   );

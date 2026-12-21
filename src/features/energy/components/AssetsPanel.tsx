@@ -23,12 +23,20 @@ type AssetsPanelProps = {
   devices: readonly Device[];
   loading: boolean;
   failed: boolean;
+  refreshFailed?: boolean;
   onRetry: () => void;
   onAddAsset?: () => void;
 };
 
 /** Assets tab: Devices / Automation switch, filter chips, count row and the device list. */
-export function AssetsPanel({ devices, loading, failed, onRetry, onAddAsset }: AssetsPanelProps) {
+export function AssetsPanel({
+  devices,
+  loading,
+  failed,
+  refreshFailed = false,
+  onRetry,
+  onAddAsset,
+}: AssetsPanelProps) {
   const { theme } = useTheme();
 
   const [view, setView] = useState<AssetView>('devices');
@@ -97,15 +105,28 @@ export function AssetsPanel({ devices, loading, failed, onRetry, onAddAsset }: A
               )}
             </View>
           ) : (
-            <FlatList
-              className="flex-1"
-              data={visible}
-              keyExtractor={(device) => device.key}
-              renderItem={({ item }) => <DeviceCard device={item} />}
-              ListEmptyComponent={<StateCard title="No devices in this category" />}
-              contentContainerStyle={{ gap: 12, paddingHorizontal: 24, paddingBottom: 24 }}
-              showsVerticalScrollIndicator={false}
-            />
+            <>
+              {refreshFailed ? (
+                <View className="px-6">
+                  <StateCard
+                    title="Some readings could not be refreshed"
+                    message="Showing the latest available device data."
+                    actionLabel={liveDataContent.error.action}
+                    onAction={onRetry}
+                  />
+                </View>
+              ) : null}
+
+              <FlatList
+                className="flex-1"
+                data={visible}
+                keyExtractor={(device) => device.key}
+                renderItem={({ item }) => <DeviceCard device={item} />}
+                ListEmptyComponent={<StateCard title="No devices in this category" />}
+                contentContainerStyle={{ gap: 12, paddingHorizontal: 24, paddingBottom: 24 }}
+                showsVerticalScrollIndicator={false}
+              />
+            </>
           )}
         </>
       ) : (
