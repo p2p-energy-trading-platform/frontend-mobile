@@ -10,10 +10,16 @@ import type { UsageCategory } from '../types';
 type UsageByCategoryCardProps = {
   total: string;
   categories: readonly UsageCategory[];
+  emptyMessage?: string;
   fill?: boolean;
 };
 
-export function UsageByCategoryCard({ total, categories, fill }: UsageByCategoryCardProps) {
+export function UsageByCategoryCard({
+  total,
+  categories,
+  emptyMessage,
+  fill,
+}: UsageByCategoryCardProps) {
   const { theme } = useTheme();
 
   const max = Math.max(0, ...categories.map((c) => c.value));
@@ -84,6 +90,11 @@ export function UsageByCategoryCard({ total, categories, fill }: UsageByCategory
             </View>
           </View>
         ))}
+        {categories.length === 0 && emptyMessage ? (
+          <AppText preset="caption" tone="textSecondary">
+            {emptyMessage}
+          </AppText>
+        ) : null}
       </View>
     </Card>
   );
