@@ -101,10 +101,6 @@ function query(params: Record<string, string>) {
     .join('&');
 }
 
-export function listHouses() {
-  return apiRequest<{ houses: House[] }>('/api/v1/iot/houses');
-}
-
 export function getHouse(houseId: string) {
   return apiRequest<HouseDetails>(housePath(houseId));
 }
