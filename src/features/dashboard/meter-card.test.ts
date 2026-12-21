@@ -1,5 +1,5 @@
-import { meterCardContent, meterSummaryContent } from './constants';
-import { getMeterCard, getMeterSummary } from './meter-card';
+import { meterCardContent, meterSummaryContent } from '@/features/meter-status/constants';
+import { getMeterCard, getMeterSummary } from '@/features/meter-status/meter-card';
 
 const NOW = new Date('2026-01-01T12:00:00.000Z');
 const registration = {

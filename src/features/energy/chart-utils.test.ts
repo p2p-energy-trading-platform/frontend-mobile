@@ -1,24 +1,4 @@
-import { areaPath, getPeak, smoothPath } from './chart-utils';
-
-describe('getPeak', () => {
-  it('returns zeros for an empty series', () => {
-    expect(getPeak([])).toEqual({ value: 0, index: 0, time: '00:00' });
-  });
-
-  it('handles a single sample', () => {
-    expect(getPeak([4.2])).toEqual({ value: 4.2, index: 0, time: '00:00' });
-  });
-
-  it('maps 49 half-hour samples onto 24h', () => {
-    const values = Array.from({ length: 49 }, (_, i) => (i === 27 ? 9 : 1));
-
-    expect(getPeak(values)).toEqual({ value: 9, index: 27, time: '13:30' });
-  });
-
-  it('picks the first index when the peak repeats', () => {
-    expect(getPeak([1, 5, 5, 2]).index).toBe(1);
-  });
-});
+import { areaPath, smoothPath } from './chart-utils';
 
 describe('smoothPath', () => {
   it('returns an empty path for fewer than 2 points', () => {

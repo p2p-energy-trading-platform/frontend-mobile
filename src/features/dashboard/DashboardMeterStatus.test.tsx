@@ -12,10 +12,10 @@ import {
   waitFor,
 } from '@/test/render';
 
-import { listHouses } from './api';
+import { listHouses } from '@/features/meter-status/api';
 import DashboardScreen from './DashboardScreen';
 
-jest.mock('./api', () => ({ listHouses: jest.fn() }));
+jest.mock('@/features/meter-status/api', () => ({ listHouses: jest.fn() }));
 jest.mock('@/features/auth/meter-api', () => ({
   getRegistrationStatus: jest.fn(),
   reverifyMeter: jest.fn(),
@@ -68,6 +68,9 @@ describe('Dashboard smart meter status', () => {
 
     expect(await screen.findAllByText('No smart meter connected')).not.toHaveLength(0);
     expect(screen.queryByText('Meter online')).not.toBeOnTheScreen();
+    expect(screen.getByText('Sample · wallet balance')).toBeOnTheScreen();
+    expect(screen.getByText('Sample · current 30-min slot')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Notifications, 0 unread')).toBeOnTheScreen();
   });
 
   it('offers to connect when the houses request fails and there is no claim', async () => {
