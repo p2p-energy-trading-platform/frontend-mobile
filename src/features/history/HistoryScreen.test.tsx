@@ -1,13 +1,10 @@
-import { jest } from '@jest/globals';
-import { act, fireEvent, renderWithProviders, screen } from '@/test/render';
-import { Alert } from 'react-native';
+import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import HistoryScreen from './HistoryScreen';
 import { orders as initialOrders } from './constants';
 import { useOrdersStore } from './store';
 
-// Mock the navigation hook so we can test back navigation without actually navigating to another screen.
 jest.mock('@/shared/hooks/use-go-back', () => ({
   useGoBack: jest.fn(),
 }));
@@ -60,12 +57,10 @@ jest.mock('@/shared/components/ui/FilterDropdown', () => {
 
 const mockGoBack = jest.fn();
 
-// Render HistoryScreen with SafeAreaProvider because the Screen component uses SafeAreaView from react-native-safe-area-context
 async function renderHistory() {
   return renderWithProviders(<HistoryScreen />);
 }
 
-// Reusable helper to select an option from a FilterDropdown
 async function selectFilter(accessibilityLabel: string, currentValue: string, nextValue: string) {
   await fireEvent.press(
     screen.getByRole('button', {
@@ -80,13 +75,17 @@ async function selectFilter(accessibilityLabel: string, currentValue: string, ne
   );
 }
 
-describe('HistoryScreen', () => {
-  // Run before every test to ensure tests do not affect each other
-  beforeEach(() => {
-    // Make useGoBack return our mock navigation function
-    jest.mocked(useGoBack).mockReturnValue(mockGoBack);
+async function cancelOrderFromHistory() {
+  await renderHistory();
+  await fireEvent.press(screen.getByRole('button', { name: 'Orders' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancel order GX-2849' }));
+  expect(screen.getByText('Cancel order GX-2849?')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancel order' }));
+}
 
-    // Clear previous calls to the navigation mock
+describe('HistoryScreen', () => {
+  beforeEach(() => {
+    jest.mocked(useGoBack).mockReturnValue(mockGoBack);
     mockGoBack.mockClear();
 
     useOrdersStore.setState({
@@ -94,17 +93,16 @@ describe('HistoryScreen', () => {
     });
   });
 
-  // ******** Initial screen and tab navigation
   describe('initial screen and tabs', () => {
     it('renders the History heading and Trades tab by default', async () => {
       await renderHistory();
 
-      expect(screen.getByText('History')).toBeTruthy();
-      expect(screen.getByText('Trades, orders, and account statements')).toBeTruthy();
+      expect(screen.getByText('History')).toBeOnTheScreen();
+      expect(screen.getByText('Trades, orders, and account statements')).toBeOnTheScreen();
 
-      expect(screen.getByRole('button', { name: 'Trades' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Trades' })).toBeOnTheScreen();
 
-      expect(screen.getByText('1–5 of 12 · Page 1 of 3')).toBeTruthy();
+      expect(screen.getByText('1–5 of 12 · Page 1 of 3')).toBeOnTheScreen();
     });
 
     it('switches to the Orders tab', async () => {
@@ -116,9 +114,9 @@ describe('HistoryScreen', () => {
         screen.getByRole('button', {
           name: 'Order status filter: All',
         }),
-      ).toBeTruthy();
+      ).toBeOnTheScreen();
 
-      expect(screen.getByText('1–4 of 10 · Page 1 of 3')).toBeTruthy();
+      expect(screen.getByText('1–4 of 10 · Page 1 of 3')).toBeOnTheScreen();
     });
 
     it('switches to the Statements tab', async () => {
@@ -130,25 +128,24 @@ describe('HistoryScreen', () => {
         screen.getByRole('button', {
           name: 'Statement type filter: All',
         }),
-      ).toBeTruthy();
+      ).toBeOnTheScreen();
 
-      expect(screen.getByText('1–4 of 4 · Page 1 of 1')).toBeTruthy();
+      expect(screen.getByText('1–4 of 4 · Page 1 of 1')).toBeOnTheScreen();
     });
   });
 
-  //**** Trades tab tests
   describe('Trades tab', () => {
     it('filters trades by status', async () => {
       await renderHistory();
 
       await selectFilter('Trade status filter', 'All', 'Pending');
 
-      expect(screen.getByText('GX-2845')).toBeTruthy();
-      expect(screen.getByText('GX-2840')).toBeTruthy();
+      expect(screen.getByText('GX-2845')).toBeOnTheScreen();
+      expect(screen.getByText('GX-2840')).toBeOnTheScreen();
 
       expect(screen.queryByText('GX-2847')).toBeNull();
 
-      expect(screen.getByText('1–2 of 2 · Page 1 of 1')).toBeTruthy();
+      expect(screen.getByText('1–2 of 2 · Page 1 of 1')).toBeOnTheScreen();
     });
 
     it('moves between trade pages', async () => {
@@ -156,13 +153,13 @@ describe('HistoryScreen', () => {
 
       await fireEvent.press(screen.getByRole('button', { name: 'Next page' }));
 
-      expect(screen.getByText('GX-2842')).toBeTruthy();
+      expect(screen.getByText('GX-2842')).toBeOnTheScreen();
 
-      expect(screen.getByText('6–10 of 12 · Page 2 of 3')).toBeTruthy();
+      expect(screen.getByText('6–10 of 12 · Page 2 of 3')).toBeOnTheScreen();
 
       await fireEvent.press(screen.getByRole('button', { name: 'Previous page' }));
 
-      expect(screen.getByText('GX-2847')).toBeTruthy();
+      expect(screen.getByText('GX-2847')).toBeOnTheScreen();
     });
 
     it('resets pagination to page one after changing the filter', async () => {
@@ -172,11 +169,11 @@ describe('HistoryScreen', () => {
 
       await fireEvent.press(screen.getByRole('button', { name: 'Next page' }));
 
-      expect(screen.getByText('11–12 of 12 · Page 3 of 3')).toBeTruthy();
+      expect(screen.getByText('11–12 of 12 · Page 3 of 3')).toBeOnTheScreen();
 
       await selectFilter('Trade status filter', 'All', 'Settled');
 
-      expect(screen.getByText('1–5 of 8 · Page 1 of 2')).toBeTruthy();
+      expect(screen.getByText('1–5 of 8 · Page 1 of 2')).toBeOnTheScreen();
     });
 
     it('opens and closes trade details', async () => {
@@ -188,8 +185,8 @@ describe('HistoryScreen', () => {
         }),
       );
 
-      expect(screen.getByText('Trade GX-2847')).toBeTruthy();
-      expect(screen.getByText('Delivery slot')).toBeTruthy();
+      expect(screen.getByText('Trade GX-2847')).toBeOnTheScreen();
+      expect(screen.getByText('Delivery slot')).toBeOnTheScreen();
 
       await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
 
@@ -197,7 +194,6 @@ describe('HistoryScreen', () => {
     });
   });
 
-  //***** Orders tab tests
   describe('Orders tab', () => {
     it('filters orders by status', async () => {
       await renderHistory();
@@ -206,12 +202,12 @@ describe('HistoryScreen', () => {
 
       await selectFilter('Order status filter', 'All', 'Open');
 
-      expect(screen.getByText('GX-2849')).toBeTruthy();
-      expect(screen.getByText('GX-2840')).toBeTruthy();
+      expect(screen.getByText('GX-2849')).toBeOnTheScreen();
+      expect(screen.getByText('GX-2840')).toBeOnTheScreen();
 
       expect(screen.queryByText('GX-2847')).toBeNull();
 
-      expect(screen.getByText('1–2 of 2 · Page 1 of 1')).toBeTruthy();
+      expect(screen.getByText('1–2 of 2 · Page 1 of 1')).toBeOnTheScreen();
     });
 
     it('moves between order pages', async () => {
@@ -221,93 +217,33 @@ describe('HistoryScreen', () => {
 
       await fireEvent.press(screen.getByRole('button', { name: 'Next page' }));
 
-      expect(screen.getByText('GX-2845')).toBeTruthy();
+      expect(screen.getByText('GX-2845')).toBeOnTheScreen();
 
-      expect(screen.getByText('5–8 of 10 · Page 2 of 3')).toBeTruthy();
+      expect(screen.getByText('5–8 of 10 · Page 2 of 3')).toBeOnTheScreen();
     });
 
     it('cancels an order after confirmation', async () => {
-      await renderHistory();
-
-      await fireEvent.press(screen.getByRole('button', { name: 'Orders' }));
-
-      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-
-      await fireEvent.press(
-        screen.getByRole('button', {
-          name: 'Cancel order GX-2849',
-        }),
-      );
-
-      expect(alertSpy).toHaveBeenCalledWith(
-        'Cancel order',
-        'Cancel order GX-2849?',
-        expect.any(Array),
-      );
-
-      const buttons = alertSpy.mock.calls[0]?.[2];
-
-      const confirmButton = buttons?.find((button) => button.text === 'Cancel order');
-
-      await act(async () => {
-        confirmButton?.onPress?.();
-      });
+      await cancelOrderFromHistory();
 
       expect(useOrdersStore.getState().orders.find((order) => order.id === 'GX-2849')?.status).toBe(
         'cancelled',
       );
 
-      expect(await screen.findByText('Cancelled')).toBeTruthy();
-
-      alertSpy.mockRestore();
+      expect(await screen.findByText('Cancelled')).toBeOnTheScreen();
     });
 
     it('keeps the cancelled order status after switching tabs', async () => {
-      await renderHistory();
-
-      await fireEvent.press(screen.getByRole('button', { name: 'Orders' }));
-
-      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-
-      await fireEvent.press(
-        screen.getByRole('button', {
-          name: 'Cancel order GX-2849',
-        }),
-      );
-
-      const buttons = alertSpy.mock.calls[0]?.[2];
-
-      await act(async () => {
-        buttons?.find((button) => button.text === 'Cancel order')?.onPress?.();
-      });
+      await cancelOrderFromHistory();
 
       await fireEvent.press(screen.getByRole('button', { name: 'Trades' }));
 
       await fireEvent.press(screen.getByRole('button', { name: 'Orders' }));
 
-      expect(await screen.findByText('Cancelled')).toBeTruthy();
-
-      alertSpy.mockRestore();
+      expect(await screen.findByText('Cancelled')).toBeOnTheScreen();
     });
 
     it('shows the updated status in order details', async () => {
-      await renderHistory();
-
-      await fireEvent.press(screen.getByRole('button', { name: 'Orders' }));
-
-      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-
-      await fireEvent.press(
-        screen.getByRole('button', {
-          name: 'Cancel order GX-2849',
-        }),
-      );
-
-      const buttons = alertSpy.mock.calls[0]?.[2];
-
-      await act(async () => {
-        buttons?.find((button) => button.text === 'Cancel order')?.onPress?.();
-      });
+      await cancelOrderFromHistory();
 
       await fireEvent.press(
         screen.getByRole('button', {
@@ -315,14 +251,11 @@ describe('HistoryScreen', () => {
         }),
       );
 
-      expect(screen.getByText('Order GX-2849')).toBeTruthy();
+      expect(screen.getByText('Order GX-2849')).toBeOnTheScreen();
       expect(screen.getAllByText('Cancelled')).toHaveLength(2);
-
-      alertSpy.mockRestore();
     });
   });
 
-  //***** Statements tab tests
   describe('Statements tab', () => {
     it('filters statements by type', async () => {
       await renderHistory();
@@ -331,11 +264,11 @@ describe('HistoryScreen', () => {
 
       await selectFilter('Statement type filter', 'All', 'Quarterly');
 
-      expect(screen.getByText(/STMT-2025-Q1/)).toBeTruthy();
+      expect(screen.getByText(/STMT-2025-Q1/)).toBeOnTheScreen();
 
       expect(screen.queryByText('STMT-2025-06')).toBeNull();
 
-      expect(screen.getByText('1–1 of 1 · Page 1 of 1')).toBeTruthy();
+      expect(screen.getByText('1–1 of 1 · Page 1 of 1')).toBeOnTheScreen();
     });
 
     it('shows the correct summary after filtering monthly statements', async () => {
@@ -345,15 +278,14 @@ describe('HistoryScreen', () => {
 
       await selectFilter('Statement type filter', 'All', 'Monthly');
 
-      expect(screen.getByText('1–3 of 3 · Page 1 of 1')).toBeTruthy();
+      expect(screen.getByText('1–3 of 3 · Page 1 of 1')).toBeOnTheScreen();
 
-      expect(screen.getByText(/STMT-2025-06/)).toBeTruthy();
-      expect(screen.getByText(/STMT-2025-05/)).toBeTruthy();
-      expect(screen.getByText(/STMT-2025-04/)).toBeTruthy();
+      expect(screen.getByText(/STMT-2025-06/)).toBeOnTheScreen();
+      expect(screen.getByText(/STMT-2025-05/)).toBeOnTheScreen();
+      expect(screen.getByText(/STMT-2025-04/)).toBeOnTheScreen();
     });
   });
 
-  //***** Back navigation tests
   describe('navigation', () => {
     it('calls the back navigation function', async () => {
       await renderHistory();
