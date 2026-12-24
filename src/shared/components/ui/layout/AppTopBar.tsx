@@ -60,7 +60,7 @@ export function AppTopBar({
 
           {unreadCount > 0 ? (
             <View
-              className="absolute right-0 top-0 h-4 w-4 items-center justify-center rounded-full"
+              className="absolute -right-1 top-0 h-4 min-w-4 items-center justify-center rounded-full px-1"
               style={{ backgroundColor: theme.accent }}
             >
               <AppText
@@ -71,7 +71,7 @@ export function AppTopBar({
                   fontFamily: FontFamily.bodyBold,
                 }}
               >
-                {unreadCount > 9 ? '9+' : unreadCount}
+                {unreadCount > 99 ? '99+' : unreadCount}
               </AppText>
             </View>
           ) : null}
