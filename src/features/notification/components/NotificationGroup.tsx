@@ -9,11 +9,11 @@ import { NotificationItem } from './NotificationItem';
 type NotificationGroupProps = {
   section: NotificationSection;
   onPressItem?: (item: NotificationData) => void;
-  onPressAction?: (item: NotificationData) => void;
+  onArchive?: (item: NotificationData) => void;
 };
 
 /** Group label row ("TODAY") + its notification rows. */
-export function NotificationGroup({ section, onPressItem, onPressAction }: NotificationGroupProps) {
+export function NotificationGroup({ section, onPressItem, onArchive }: NotificationGroupProps) {
   const { theme } = useTheme();
 
   return (
@@ -36,7 +36,7 @@ export function NotificationGroup({ section, onPressItem, onPressAction }: Notif
           item={item}
           isLast={index === section.items.length - 1}
           onPress={onPressItem}
-          onPressAction={onPressAction}
+          onArchive={onArchive}
         />
       ))}
     </View>

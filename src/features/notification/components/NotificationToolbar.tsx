@@ -10,15 +10,13 @@ type NotificationsToolbarProps = {
   status: NotificationStatusFilter;
   onStatusChange: (status: NotificationStatusFilter) => void;
   unreadCount: number;
-  totalCount: number;
 };
 
-/** Status dropdown (All / Unread / Read) + "3 unread · 12 total". */
+/** Status dropdown (All / Unread) + "3 unread". */
 export function NotificationsToolbar({
   status,
   onStatusChange,
   unreadCount,
-  totalCount,
 }: NotificationsToolbarProps) {
   const { theme } = useTheme();
 
@@ -32,7 +30,7 @@ export function NotificationsToolbar({
       />
 
       <Text className="font-body text-xs" style={{ color: theme.textTertiary }}>
-        {unreadCount} unread · {totalCount} total
+        {unreadCount} unread
       </Text>
     </View>
   );

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { FilterChips } from '@/shared/components/ui/FilterChips';
@@ -8,42 +8,28 @@ import { Screen } from '@/shared/components/ui/Screen';
 import { NotificationList } from './components/NotificationList';
 import { NotificationsHeader } from './components/NotificationHeader';
 import { NotificationsToolbar } from './components/NotificationToolbar';
-import {
-  categoryFilterOptions,
-  notifications as initialNotifications,
-  notificationsHeader,
-} from './constants';
+import { categoryFilterOptions, notificationsHeader } from './constants';
+import { useNotificationActions, useNotificationList, useUnreadCount } from './hooks';
 import type {
   NotificationCategoryFilter,
   NotificationData,
   NotificationStatusFilter,
 } from './types';
-import { groupNotifications } from './utils';
+import { destinationFor, groupNotifications } from './utils';
 
 export default function NotificationsScreen() {
   const router = useRouter();
 
-  const [items, setItems] = useState<NotificationData[]>(initialNotifications);
   const [status, setStatus] = useState<NotificationStatusFilter>('all');
   const [category, setCategory] = useState<NotificationCategoryFilter>('all');
 
-  const unreadCount = items.filter((item) => item.unread).length;
+  const list = useNotificationList(status, category);
+  const unreadCount = useUnreadCount();
+  const { markRead, markAllRead, archive } = useNotificationActions();
 
-  const visibleItems = useMemo(
-    () =>
-      items.filter((item) => {
-        if (status === 'unread' && !item.unread) return false;
-        if (status === 'read' && item.unread) return false;
-        if (category !== 'all' && item.category !== category) return false;
+  const items = list.data?.pages.flatMap((page) => page.notifications) ?? [];
 
-        return true;
-      }),
-    [items, status, category],
-  );
-
-  const sections = useMemo(() => groupNotifications(visibleItems), [visibleItems]);
-
-  /** Back to the screen the user came from (e.g. Energy). Falls back to Home if there is no history. */
+  /** Back to the screen the user came from. Falls back to Home if there is no history. */
   const handleBack = () => {
     if (router.canGoBack()) {
       router.back();
@@ -52,12 +38,16 @@ export default function NotificationsScreen() {
     }
   };
 
-  const markAllRead = () => setItems((prev) => prev.map((item) => ({ ...item, unread: false })));
+  const openItem = (item: NotificationData) => {
+    if (!item.readAt) markRead(item.id);
 
-  const markRead = (target: NotificationData) =>
-    setItems((prev) =>
-      prev.map((item) => (item.id === target.id ? { ...item, unread: false } : item)),
-    );
+    const destination = destinationFor(item.actionUrl);
+    if (destination) router.push(destination.href);
+  };
+
+  const loadMore = () => {
+    if (list.hasNextPage && !list.isFetching) void list.fetchNextPage();
+  };
 
   return (
     <Screen>
@@ -74,7 +64,6 @@ export default function NotificationsScreen() {
             status={status}
             onStatusChange={setStatus}
             unreadCount={unreadCount}
-            totalCount={items.length}
           />
         </View>
 
@@ -86,7 +75,16 @@ export default function NotificationsScreen() {
         />
       </View>
 
-      <NotificationList sections={sections} onPressItem={markRead} onPressAction={markRead} />
+      <NotificationList
+        sections={groupNotifications(items)}
+        loading={list.isPending}
+        failed={list.isError}
+        refreshing={list.isRefetching && !list.isFetchingNextPage}
+        onRefresh={() => void list.refetch()}
+        onEndReached={loadMore}
+        onPressItem={openItem}
+        onArchive={(item) => archive(item.id)}
+      />
     </Screen>
   );
 }
