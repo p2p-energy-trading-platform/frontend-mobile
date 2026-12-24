@@ -1,32 +1,32 @@
 import type { IconName } from '@/shared/components/ui/Icon';
 
-export type NotificationTone = 'trade' | 'success' | 'warning' | 'info' | 'neutral';
-
-/** Colour of the small dot next to the title. */
-export type NotificationPriority = 'high' | 'normal' | 'low';
-
-export type NotificationGroupKey = 'today' | 'yesterday' | 'earlier';
-
-export type NotificationCategory = 'trade' | 'wallet' | 'asset' | 'forecast' | 'account';
-
-export type NotificationCategoryFilter = NotificationCategory | 'all';
-
-export type NotificationStatusFilter = 'all' | 'unread' | 'read';
-
+/** One notification exactly as the api-gateway sends it. */
 export type NotificationData = {
   id: string;
-  group: NotificationGroupKey;
-  category: NotificationCategory;
-  icon: IconName;
-  tone: NotificationTone;
-  priority: NotificationPriority;
+  /** e.g. "trade.sold" */
+  type: string;
+  /** e.g. "trading" */
+  category: string;
   title: string;
-  time: string;
   body: string;
-  /** Link label, e.g. "View trade". Omit for items without an action. */
-  action?: string;
-  unread: boolean;
+  /** e.g. "/trades/123" */
+  actionUrl?: string;
+  data: Record<string, unknown>;
+  occurredAt: string;
+  /** Missing while unread. */
+  readAt?: string;
 };
+
+export type NotificationTone = 'trade' | 'success' | 'warning' | 'info' | 'neutral';
+
+export type NotificationStyle = { icon: IconName; tone: NotificationTone };
+
+export type NotificationCategoryFilter =
+  'all' | 'trading' | 'security' | 'device_alerts' | 'market_alerts' | 'product_news';
+
+export type NotificationStatusFilter = 'all' | 'unread';
+
+export type NotificationGroupKey = 'today' | 'yesterday' | 'earlier';
 
 export type NotificationSection = {
   key: NotificationGroupKey;
