@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -19,7 +20,10 @@ const HIDDEN = { display: 'none' } as const;
 export default function HistoryScreen() {
   const goBack = useGoBack();
 
-  const [tab, setTab] = useState<HistoryTab>('trades');
+  // a notification can open this screen on a chosen tab
+  const params = useLocalSearchParams<{ tab?: string }>();
+
+  const [tab, setTab] = useState<HistoryTab>(params.tab === 'orders' ? 'orders' : 'trades');
 
   return (
     <Screen>
