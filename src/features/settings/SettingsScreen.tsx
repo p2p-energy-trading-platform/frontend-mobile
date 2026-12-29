@@ -10,6 +10,7 @@ import { useTheme } from '@/shared/design-system/hooks/use-theme';
 import { AccountReadinessCard } from './components/AccountReadinessCard';
 import { DisplayNameCard } from './components/DisplayNameCard';
 import { PasswordChangeCard } from './components/PasswordChangeCard';
+import { NotificationPreferencesCard } from './components/NotificationPreferencesCard';
 import { PersonalDetailsCard } from './components/PersonalDetailsCard';
 import { ProfileCard } from './components/ProfileCard';
 import { ProfileSectionSelect } from './components/ProfileSectionSelect';
@@ -27,6 +28,7 @@ export default function SettingsScreen() {
         contentContainerClassName="gap-4 px-4 pb-8 pt-4"
       >
         <PageHeader title="Settings" subtitle="Account, security, and preferences" />
+        <NotificationPreferencesCard />
         {loading ? (
           <View className="items-center gap-3 py-12">
             <ActivityIndicator color={theme.accent} />
