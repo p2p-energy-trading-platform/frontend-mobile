@@ -1,6 +1,7 @@
 import { fireEvent, renderWithProviders, screen } from '@/test/render';
 
 import { useGoBack } from '@/shared/hooks/use-go-back';
+import { useLocalSearchParams } from 'expo-router';
 import HistoryScreen from './HistoryScreen';
 import { orders as initialOrders } from './constants';
 import { useOrdersStore } from './store';
@@ -86,6 +87,7 @@ async function cancelOrderFromHistory() {
 describe('HistoryScreen', () => {
   beforeEach(() => {
     jest.mocked(useGoBack).mockReturnValue(mockGoBack);
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
     mockGoBack.mockClear();
 
     useOrdersStore.setState({
@@ -117,6 +119,19 @@ describe('HistoryScreen', () => {
       ).toBeOnTheScreen();
 
       expect(screen.getByText('1–4 of 10 · Page 1 of 3')).toBeOnTheScreen();
+    });
+
+    it('switches tabs when a notification changes the current route params', async () => {
+      const { rerender } = await renderHistory();
+
+      jest.mocked(useLocalSearchParams).mockReturnValue({ tab: 'orders' });
+      await rerender(<HistoryScreen />);
+
+      expect(
+        screen.getByRole('button', {
+          name: 'Order status filter: All',
+        }),
+      ).toBeOnTheScreen();
     });
 
     it('switches to the Statements tab', async () => {

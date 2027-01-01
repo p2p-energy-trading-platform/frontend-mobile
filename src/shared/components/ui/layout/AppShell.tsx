@@ -6,10 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 import { useAppStore } from '@/store/app-store';
 import { getAccountInitials } from '@/features/auth/account-display';
+import { useUnreadCount } from '@/features/notification/hooks';
 
 import { AppTopBar } from './AppTopBar';
 
 type AppShellProps = PropsWithChildren<{
+  /** Ignored: the badge now comes from the server. Old screens still pass it. */
   unreadCount?: number;
   initials?: string;
 }>;
@@ -18,7 +20,8 @@ type AppShellProps = PropsWithChildren<{
  * Top bar + content area. The bottom nav comes from the Expo Router <Tabs> layout,
  * so the safe area is only applied at the top here.
  */
-export function AppShell({ children, unreadCount = 0, initials }: AppShellProps) {
+export function AppShell({ children, initials }: AppShellProps) {
+  const unreadCount = useUnreadCount();
   const { theme } = useTheme();
   const user = useAppStore((state) => state.user);
   const router = useRouter();

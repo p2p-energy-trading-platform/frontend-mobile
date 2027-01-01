@@ -11,12 +11,14 @@ import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import 'react-native-reanimated';
 import '../global.css';
 
 import { useSessionBootstrap } from '@/features/auth/use-session-bootstrap';
+import { useNotificationRealtime } from '@/features/notification/realtime';
 import { useTheme } from '@/shared/design-system/hooks/use-theme';
 import { QueryProvider } from '@/providers';
 
@@ -25,6 +27,12 @@ export const unstable_settings = {
 };
 
 void SplashScreen.preventAutoHideAsync();
+
+/** Lives inside the query provider, so live events can refresh the cached notifications. */
+function NotificationRealtime() {
+  useNotificationRealtime();
+  return null;
+}
 
 export default function RootLayout() {
   const { navigationTheme, isDark } = useTheme();
@@ -54,19 +62,22 @@ export default function RootLayout() {
   }
 
   return (
-    <QueryProvider>
-      <ThemeProvider value={navigationTheme}>
-        <SafeAreaProvider>
-          <StatusBar style={isDark ? 'light' : 'dark'} />
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryProvider>
+        <NotificationRealtime />
+        <ThemeProvider value={navigationTheme}>
+          <SafeAreaProvider>
+            <StatusBar style={isDark ? 'light' : 'dark'} />
 
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              animation: 'default',
-            }}
-          />
-        </SafeAreaProvider>
-      </ThemeProvider>
-    </QueryProvider>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                animation: 'default',
+              }}
+            />
+          </SafeAreaProvider>
+        </ThemeProvider>
+      </QueryProvider>
+    </GestureHandlerRootView>
   );
 }

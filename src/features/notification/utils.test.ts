@@ -1,9 +1,29 @@
-import { notifications } from './constants';
-import { groupNotifications } from './utils';
+import { destinationFor, groupNotifications } from './utils';
+import type { NotificationData } from './types';
+
+const item = (id: string, occurredAt: Date): NotificationData => ({
+  id,
+  type: 'trade.sold',
+  category: 'trading',
+  title: 'Energy sold',
+  body: 'You sold 5 kWh',
+  data: {},
+  occurredAt: occurredAt.toISOString(),
+});
+
+const now = new Date(2026, 11, 24, 12);
 
 describe('groupNotifications', () => {
   it('puts notifications into Today, Yesterday, and Earlier sections', () => {
-    const sections = groupNotifications(notifications);
+    const sections = groupNotifications(
+      [
+        item('a', new Date(2026, 11, 24, 11)),
+        item('b', new Date(2026, 11, 24, 1)),
+        item('c', new Date(2026, 11, 23, 22)),
+        item('d', new Date(2026, 11, 20)),
+      ],
+      now,
+    );
 
     expect(sections.map(({ key, label }) => ({ key, label }))).toEqual([
       { key: 'today', label: 'Today' },
@@ -11,30 +31,36 @@ describe('groupNotifications', () => {
       { key: 'earlier', label: 'Earlier' },
     ]);
     expect(sections.map(({ items }) => items.map(({ id }) => id))).toEqual([
-      ['n1', 'n2', 'n3', 'n4', 'n5'],
-      ['n6', 'n7', 'n8', 'n9', 'n10'],
-      ['n11', 'n12'],
+      ['a', 'b'],
+      ['c'],
+      ['d'],
     ]);
   });
 
   it('omits empty sections and preserves item order within each section', () => {
-    const items = [notifications[11]!, notifications[1]!, notifications[0]!];
+    const sections = groupNotifications(
+      [
+        item('b', new Date(2026, 11, 24, 1)),
+        item('a', new Date(2026, 11, 24, 11)),
+        item('d', new Date(2026, 11, 20)),
+      ],
+      now,
+    );
 
-    expect(groupNotifications(items)).toEqual([
-      {
-        key: 'today',
-        label: 'Today',
-        items: [notifications[1], notifications[0]],
-      },
-      {
-        key: 'earlier',
-        label: 'Earlier',
-        items: [notifications[11]],
-      },
-    ]);
+    expect(sections.map(({ key }) => key)).toEqual(['today', 'earlier']);
+    expect(sections[0]?.items.map(({ id }) => id)).toEqual(['b', 'a']);
   });
 
   it('returns no sections for an empty list', () => {
-    expect(groupNotifications([])).toEqual([]);
+    expect(groupNotifications([], now)).toEqual([]);
+  });
+});
+
+describe('destinationFor', () => {
+  it('opens the matching history tab', () => {
+    expect(destinationFor('/trades/1')?.href.params.tab).toBe('trades');
+    expect(destinationFor('/orders/1')?.href.params.tab).toBe('orders');
+    expect(destinationFor('/other')).toBeNull();
+    expect(destinationFor()).toBeNull();
   });
 });

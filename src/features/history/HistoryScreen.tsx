@@ -1,3 +1,4 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -16,10 +17,29 @@ import type { HistoryTab } from './types';
 const VISIBLE = { flex: 1 } as const;
 const HIDDEN = { display: 'none' } as const;
 
+function historyTab(value: string | undefined): HistoryTab | undefined {
+  return value === 'trades' || value === 'orders' || value === 'statements' ? value : undefined;
+}
+
 export default function HistoryScreen() {
+  const router = useRouter();
   const goBack = useGoBack();
 
-  const [tab, setTab] = useState<HistoryTab>('trades');
+  // a notification can open this screen on a chosen tab
+  const params = useLocalSearchParams<{ tab?: string }>();
+
+  const [tab, setTab] = useState<HistoryTab>(() => historyTab(params.tab) ?? 'trades');
+  const [previousTabParam, setPreviousTabParam] = useState(params.tab);
+  if (params.tab !== previousTabParam) {
+    setPreviousTabParam(params.tab);
+    const nextTab = historyTab(params.tab);
+    if (nextTab) setTab(nextTab);
+  }
+
+  const selectTab = (nextTab: HistoryTab) => {
+    setTab(nextTab);
+    router.setParams({ tab: nextTab });
+  };
 
   return (
     <Screen>
@@ -31,7 +51,7 @@ export default function HistoryScreen() {
         />
 
         <View className="pt-5">
-          <HistoryTabs options={historyTabs} value={tab} onChange={setTab} />
+          <HistoryTabs options={historyTabs} value={tab} onChange={selectTab} />
         </View>
 
         <View style={tab === 'trades' ? VISIBLE : HIDDEN}>
