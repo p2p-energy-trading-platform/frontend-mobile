@@ -23,6 +23,7 @@ type NotificationListProps = {
   failed: boolean;
   refreshing: boolean;
   onRefresh: () => void;
+  onRetry: () => void;
   onEndReached: () => void;
   onPressItem: (item: NotificationData) => void;
   onArchive: (item: NotificationData) => void;
@@ -35,6 +36,7 @@ export function NotificationList({
   failed,
   refreshing,
   onRefresh,
+  onRetry,
   onEndReached,
   onPressItem,
   onArchive,
@@ -81,7 +83,7 @@ export function NotificationList({
       ) : (
         <Pressable
           disabled={!failed}
-          onPress={onRefresh}
+          onPress={onRetry}
           className="items-center rounded-2xl border px-6 py-12"
           style={{ backgroundColor: theme.surface, borderColor: theme.border }}
         >
