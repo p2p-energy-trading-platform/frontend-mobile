@@ -67,6 +67,8 @@ function connectUserEvents({ onReady, onEvent }: Handlers): () => void {
         if (message.type === 'subscribed') {
           delay = 1000;
           onReady();
+        } else if (message.type === 'error') {
+          currentSocket.close();
         } else if (message.type === 'event' && message.topic === TOPIC) {
           onEvent(message);
         }

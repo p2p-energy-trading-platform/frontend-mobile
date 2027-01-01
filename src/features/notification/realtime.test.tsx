@@ -92,7 +92,27 @@ describe('useNotificationRealtime', () => {
     });
     expect(MockWebSocket.instances).toHaveLength(1);
 
-    act(() => MockWebSocket.instances[0]!.onerror?.(new Event('error')));
+    await act(async () => MockWebSocket.instances[0]!.onerror?.(new Event('error')));
+    expect(MockWebSocket.instances[0]!.close).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(MockWebSocket.instances).toHaveLength(2);
+  });
+
+  it('reconnects when the server rejects the subscription', async () => {
+    jest.useFakeTimers();
+    await renderRealtime();
+    await waitFor(() => expect(MockWebSocket.instances).toHaveLength(1));
+
+    await act(async () =>
+      MockWebSocket.instances[0]!.emitMessage(
+        JSON.stringify({ type: 'error', id: 'user-self', code: 'TOPIC_UNAVAILABLE' }),
+      ),
+    );
     expect(MockWebSocket.instances[0]!.close).toHaveBeenCalledTimes(1);
 
     await act(async () => {
