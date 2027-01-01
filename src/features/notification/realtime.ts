@@ -36,9 +36,12 @@ function connectUserEvents({ onReady, onEvent }: Handlers): () => void {
   let stopped = false;
 
   const retry = () => {
-    if (stopped) return;
+    if (stopped || timer !== undefined) return;
 
-    timer = setTimeout(() => void open(), delay);
+    timer = setTimeout(() => {
+      timer = undefined;
+      void open();
+    }, delay);
     delay = Math.min(delay * 2, MAX_DELAY_MS);
   };
 
@@ -48,10 +51,11 @@ function connectUserEvents({ onReady, onEvent }: Handlers): () => void {
       const { ticket } = await createWsTicket();
       if (stopped) return;
 
-      socket = new WebSocket(socketUrl(env.EXPO_PUBLIC_API_BASE_URL, ticket));
-      socket.onopen = () =>
-        socket?.send(JSON.stringify({ type: 'subscribe', id: 'user-self', topic: TOPIC }));
-      socket.onmessage = ({ data }) => {
+      const currentSocket = new WebSocket(socketUrl(env.EXPO_PUBLIC_API_BASE_URL, ticket));
+      socket = currentSocket;
+      currentSocket.onopen = () =>
+        currentSocket.send(JSON.stringify({ type: 'subscribe', id: 'user-self', topic: TOPIC }));
+      currentSocket.onmessage = ({ data }) => {
         let message: UserEvent;
 
         try {
@@ -67,7 +71,11 @@ function connectUserEvents({ onReady, onEvent }: Handlers): () => void {
           onEvent(message);
         }
       };
-      socket.onclose = retry;
+      currentSocket.onerror = () => {
+        currentSocket.close();
+        retry();
+      };
+      currentSocket.onclose = retry;
     } catch {
       retry();
     }
@@ -125,8 +133,10 @@ export function useNotificationRealtime() {
     if (AppState.currentState !== 'background') start();
 
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') start();
-      else if (state === 'background') stop();
+      if (state === 'active') {
+        resync();
+        start();
+      } else if (state === 'background') stop();
     });
 
     return () => {
