@@ -160,8 +160,22 @@ describe('NotificationsScreen', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Order filled, unread' }));
 
     expect(markAsRead).toHaveBeenCalledWith(['n1']);
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/history', params: { tab: 'orders' } });
+    expect(router.navigate).toHaveBeenCalledWith({
+      pathname: '/history',
+      params: { tab: 'orders' },
+    });
     expect(await screen.findByRole('button', { name: 'Order filled' })).toBeOnTheScreen();
+  });
+
+  it('marks only unread notifications in the selected category as read', async () => {
+    await renderWithProviders(<NotificationsScreen />);
+    await screen.findByText('New sign-in');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Security' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark all notifications as read' }));
+
+    await waitFor(() => expect(markAsRead).toHaveBeenCalledWith(['n3']));
+    expect(markAllAsRead).not.toHaveBeenCalled();
   });
 
   it('marks all notifications as read up to the newest one shown', async () => {
