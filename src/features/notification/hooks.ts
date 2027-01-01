@@ -96,19 +96,55 @@ export function useNotificationActions() {
   });
 
   const markAllRead = useMutation({
-    mutationFn: () => {
+    mutationFn: async (category: NotificationCategoryFilter) => {
+      if (category !== 'all') {
+        const ids: string[] = [];
+        let cursor: string | undefined;
+
+        do {
+          const page = await api.listNotifications({
+            cursor,
+            unreadOnly: true,
+            category,
+          });
+          ids.push(...page.notifications.filter((item) => !item.readAt).map((item) => item.id));
+          cursor = page.nextCursor;
+        } while (cursor);
+
+        for (let index = 0; index < ids.length; index += 100) {
+          await api.markAsRead(ids.slice(index, index + 100));
+        }
+
+        return { category, ids };
+      }
+
       const times = queryClient
         .getQueriesData<InfiniteData<NotificationPage>>(lists)
         .flatMap(([, data]) => data?.pages ?? [])
         .flatMap((page) => page.notifications)
         .map((item) => Date.parse(item.occurredAt));
 
-      // +1 ms: the database keeps finer times than the app receives
-      const upTo = times.length > 0 ? Math.max(...times) + 1 : Date.now();
+      if (times.length === 0) return { category, ids: [], upTo: undefined };
 
-      return api.markAllAsRead(new Date(upTo).toISOString());
+      // +1 ms: the database keeps finer times than the app receives
+      const upTo = new Date(Math.max(...times) + 1).toISOString();
+
+      await api.markAllAsRead(upTo);
+      return { category, ids: [], upTo };
     },
-    onSuccess: () => patchItems((items) => items.map(read)),
+    onSuccess: ({ category, ids, upTo }) => {
+      const idSet = new Set(ids);
+      return patchItems((items) =>
+        items.map((item) => {
+          const shouldRead =
+            category === 'all'
+              ? upTo !== undefined && Date.parse(item.occurredAt) < Date.parse(upTo)
+              : idSet.has(item.id);
+
+          return shouldRead ? read(item) : item;
+        }),
+      );
+    },
     onSettled: refresh,
   });
 
@@ -120,7 +156,7 @@ export function useNotificationActions() {
 
   return {
     markRead: markRead.mutate,
-    markAllRead: () => markAllRead.mutate(),
+    markAllRead: (category: NotificationCategoryFilter) => markAllRead.mutate(category),
     archive: archive.mutate,
   };
 }
