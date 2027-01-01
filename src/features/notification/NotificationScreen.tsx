@@ -22,6 +22,7 @@ export default function NotificationsScreen() {
 
   const [status, setStatus] = useState<NotificationStatusFilter>('all');
   const [category, setCategory] = useState<NotificationCategoryFilter>('all');
+  const [pullRefreshing, setPullRefreshing] = useState(false);
 
   const list = useNotificationList(status, category);
   const unreadCount = useUnreadCount();
@@ -42,11 +43,21 @@ export default function NotificationsScreen() {
     if (!item.readAt) markRead(item.id);
 
     const destination = destinationFor(item.actionUrl);
-    if (destination) router.push(destination.href);
+    if (destination) router.navigate(destination.href);
   };
 
   const loadMore = () => {
     if (list.hasNextPage && !list.isFetching) void list.fetchNextPage();
+  };
+
+  const refreshFromPull = async () => {
+    setPullRefreshing(true);
+
+    try {
+      await list.refetch();
+    } finally {
+      setPullRefreshing(false);
+    }
   };
 
   return (
@@ -55,7 +66,7 @@ export default function NotificationsScreen() {
         title={notificationsHeader.title}
         unreadCount={unreadCount}
         onBack={handleBack}
-        onMarkAllRead={markAllRead}
+        onMarkAllRead={() => markAllRead(category)}
       />
 
       <View className="gap-3 pt-3">
@@ -79,8 +90,9 @@ export default function NotificationsScreen() {
         sections={groupNotifications(items)}
         loading={list.isPending}
         failed={list.isError}
-        refreshing={list.isRefetching && !list.isFetchingNextPage}
-        onRefresh={() => void list.refetch()}
+        refreshing={pullRefreshing}
+        onRefresh={() => void refreshFromPull()}
+        onRetry={() => void list.refetch()}
         onEndReached={loadMore}
         onPressItem={openItem}
         onArchive={(item) => archive(item.id)}
